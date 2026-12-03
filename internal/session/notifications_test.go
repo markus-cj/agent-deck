@@ -850,3 +850,23 @@ func TestMinimalMode_StartingCountsAsRunning(t *testing.T) {
 	assert.Contains(t, bar, "#9ece6a") // running/active color
 	assert.NotEqual(t, "", bar)
 }
+
+// The cycle order keeps the current session at its sorted place, so stepping
+// from it continues around the bar instead of bouncing back to the top.
+func TestNotificationManager_CycleOrderIncludesCurrent(t *testing.T) {
+	nm := NewNotificationManager(6, true, false)
+	now := time.Now()
+	instances := []*Instance{
+		{ID: "a", Title: "a", Status: StatusWaiting, CreatedAt: now},
+		{ID: "b", Title: "b", Status: StatusWaiting, CreatedAt: now.Add(-5 * time.Second)},
+		{ID: "c", Title: "c", Status: StatusWaiting, CreatedAt: now.Add(-10 * time.Second)},
+	}
+	nm.SyncFromInstances(instances, "b")
+	var got []string
+	for _, e := range nm.CycleOrder() {
+		got = append(got, e.SessionID)
+	}
+	assert.Equal(t, []string{"a", "b", "c"}, got)
+	entries := nm.GetEntries()
+	assert.Len(t, entries, 2, "the bar itself still excludes the current session")
+}

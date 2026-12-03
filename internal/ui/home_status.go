@@ -272,6 +272,10 @@ func (h *Home) cleanupNotifications() {
 		_ = tmux.UnbindKey(key)
 	}
 	h.boundKeys = make(map[string]string)
+	if h.barCycleBound {
+		tmux.UnbindBarCycleKeys()
+		h.barCycleBound = false
+	}
 	h.boundKeysMu.Unlock()
 }
 
@@ -1083,6 +1087,41 @@ func (h *Home) updateKeyBindings() {
 		}
 	}
 	h.boundKeysMu.Unlock()
+
+	h.updateBarCycle()
+}
+
+// updateBarCycle publishes the Alt+, / Alt+. cycle order and installs the
+// bindings once.
+func (h *Home) updateBarCycle() {
+	cycle := h.notificationManager.CycleOrder()
+	order := make([]tmux.BarCycleEntry, 0, len(cycle))
+	var sig strings.Builder
+	h.instancesMu.RLock()
+	for _, e := range cycle {
+		name := e.TmuxName
+		if inst, ok := h.instanceByID[e.SessionID]; ok {
+			if ts := inst.GetTmuxSession(); ts != nil {
+				name = ts.TmuxName()
+			}
+		}
+		order = append(order, tmux.BarCycleEntry{SessionID: e.SessionID, TmuxName: name})
+		sig.WriteString(e.SessionID + ":" + name + ",")
+	}
+	h.instancesMu.RUnlock()
+
+	h.boundKeysMu.Lock()
+	defer h.boundKeysMu.Unlock()
+	if sig.String() != h.barCycleSig || !h.barCycleBound {
+		if tmux.WriteBarCycle(order) == nil {
+			h.barCycleSig = sig.String()
+		}
+	}
+	if !h.barCycleBound {
+		if exe, err := os.Executable(); err == nil && tmux.BindBarCycleKeys(exe) == nil {
+			h.barCycleBound = true
+		}
+	}
 }
 
 // noteGroupToggled treats a group EXPAND as a first-class refresh trigger

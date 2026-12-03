@@ -840,6 +840,8 @@ type Home struct {
 	manageTmuxNotifications bool
 	boundKeys               map[string]string // Track which key is bound (key -> "sessionID:tmuxName")
 	boundKeysMu             sync.Mutex        // Protects boundKeys for background worker access
+	barCycleSig             string            // Last cycle order written for Alt+, / Alt+. (under boundKeysMu)
+	barCycleBound           bool              // Alt+, / Alt+. bindings installed (under boundKeysMu)
 	lastBarText             string            // Cache to avoid updating all sessions every tick
 	lastBarTextMu           sync.Mutex        // Protects lastBarText for background worker access
 

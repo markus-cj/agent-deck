@@ -871,6 +871,9 @@ func main() {
 		case "copilot-hook":
 			handleCopilotHook()
 			return
+		case "bar-cycle":
+			handleBarCycle(args[1:])
+			return
 		case "tmux-hooks":
 			handleTmuxHooks(args[1:])
 			return
@@ -1963,7 +1966,7 @@ var commandRegistry = map[string]bool{
 	"remote": true, "remote-agent": true, "provider": true, "system": true, "worktree": true, "wt": true, "costs": true, "stats": true, "open": true, "switch": true, "todo": true, "ask": true, "browser": true, "file": true, "events": true, "triggers": true, "orders": true, "trace": true, "daemon": true, "usage": true, "web": true, "config": true, "recall": true, "connect": true, "voice": true, "needs-me": true,
 	"uninstall": true, "migrate-paths": true, "hook-handler": true,
 	"codex-notify": true, "hooks": true, "codex-hooks": true, "gemini-hooks": true,
-	"hermes-hooks": true, "kimi-hooks": true, "cursor-hooks": true, "copilot-hooks": true, "copilot-hook": true, "tmux-hooks": true, "pi-hooks": true, "deepseek": true, "notify-daemon": true,
+	"hermes-hooks": true, "kimi-hooks": true, "cursor-hooks": true, "copilot-hooks": true, "copilot-hook": true, "bar-cycle": true, "tmux-hooks": true, "pi-hooks": true, "deepseek": true, "notify-daemon": true,
 	"run-task": true, "inbox": true, "msg": true, "feedback": true, "whats-new": true, "telemetry": true,
 	"debug-dump": true, "version": true, "--version": true, "-v": true,
 	"help": true, "--help": true, "-h": true, "completion": true,
