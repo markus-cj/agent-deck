@@ -256,7 +256,10 @@ func (i *Instance) UpdateHookStatus(status *HookStatus) {
 	case i.Tool == "copilot":
 		// SessionStart also fires on /resume and /new, so the binding follows
 		// the conversation the pane actually holds.
-		if status.Event == "SessionStart" && sessionID != i.CopilotSessionID {
+		// A session started before the binding was persisted adopts the first
+		// verified main-session id any hook reports.
+		adopt := i.CopilotSessionID == "" && IsCopilotMainSession(sessionID)
+		if (status.Event == "SessionStart" || adopt) && sessionID != i.CopilotSessionID {
 			i.CopilotSessionID = sessionID
 			i.CopilotDetectedAt = time.Now()
 			i.persistCopilotSessionBinding(sessionID)

@@ -243,3 +243,39 @@ func TestCopilotTerminalHookStatus_ClassifiesDeadPaneFromLog(t *testing.T) {
 		t.Fatalf("non-copilot tool must keep its hook status, got %q", got)
 	}
 }
+
+func TestIsCopilotMainSession(t *testing.T) {
+	t.Setenv("COPILOT_CONFIG_DIR", t.TempDir())
+	main := "55555555-2222-3333-4444-555555555555"
+	if err := os.MkdirAll(filepath.Join(getCopilotSessionStateDir(), main), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if !IsCopilotMainSession(main) {
+		t.Fatal("session with a state dir must count as main")
+	}
+	if IsCopilotMainSession("66666666-2222-3333-4444-555555555555") {
+		t.Fatal("subagent id (no state dir) must not count as main")
+	}
+	if IsCopilotMainSession("..") {
+		t.Fatal("path-like id must be rejected")
+	}
+}
+
+// Sessions started before the binding was persisted adopt the first
+// verified main-session id; a subagent id is never adopted.
+func TestCopilotHookAdoptsMainSessionWhenUnbound(t *testing.T) {
+	t.Setenv("COPILOT_CONFIG_DIR", t.TempDir())
+	main := "77777777-2222-3333-4444-555555555555"
+	if err := os.MkdirAll(filepath.Join(getCopilotSessionStateDir(), main), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	inst := NewInstanceWithTool("copilot-adopt", t.TempDir(), "copilot")
+	inst.UpdateHookStatus(&HookStatus{Status: "running", SessionID: "88888888-2222-3333-4444-555555555555", Event: "PostToolUse", UpdatedAt: time.Now()})
+	if inst.CopilotSessionID != "" {
+		t.Fatalf("adopted subagent id %q", inst.CopilotSessionID)
+	}
+	inst.UpdateHookStatus(&HookStatus{Status: "running", SessionID: main, Event: "PostToolUse", UpdatedAt: time.Now()})
+	if inst.CopilotSessionID != main {
+		t.Fatalf("CopilotSessionID = %q, want adopted %q", inst.CopilotSessionID, main)
+	}
+}

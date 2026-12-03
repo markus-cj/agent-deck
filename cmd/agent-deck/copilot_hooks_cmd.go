@@ -105,9 +105,9 @@ func copilotHookStatus(p copilotHookPayload) string {
 	switch normalizeHookEventKey(p.HookEventName) {
 	case "userpromptsubmit", "pretooluse", "posttooluse", "posttoolusefailure":
 		return "running"
-	case "permissionrequest":
-		return "waiting"
 	case "notification":
+		// PermissionRequest is deliberately unmapped: it also fires for
+		// auto-approved requests, so it does not mean the user is needed.
 		switch p.NotificationType {
 		case "permission_prompt", "elicitation_dialog":
 			return "waiting"
@@ -141,6 +141,11 @@ func handleCopilotHook() {
 	}
 	status := copilotHookStatus(p)
 	if status == "" {
+		return
+	}
+	// Background subagents report tool use under their own session id; they
+	// must not mark an idle session busy.
+	if sid := strings.TrimSpace(p.SessionID); sid != "" && !session.IsCopilotMainSession(sid) {
 		return
 	}
 	writeHookStatusFull(instanceID, status, strings.TrimSpace(p.SessionID), p.HookEventName, p.Cwd, "", "", doneScanResult{}, receivedAt, piRunInfo{}, "")

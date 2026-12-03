@@ -272,6 +272,17 @@ func copilotEventsState(sessionID string, now time.Time) copilotEventsSnapshot {
 	return t.poll(now)
 }
 
+// IsCopilotMainSession reports whether id names a top-level Copilot session.
+// Subagents report their own session id in hooks but never get a
+// session-state directory, so the directory is what tells them apart.
+func IsCopilotMainSession(id string) bool {
+	if !validCopilotSessionID(id) {
+		return false
+	}
+	st, err := os.Stat(filepath.Join(getCopilotSessionStateDir(), id))
+	return err == nil && st.IsDir()
+}
+
 func validCopilotSessionID(id string) bool {
 	return id != "." && id != ".." && filepath.Base(id) == id
 }

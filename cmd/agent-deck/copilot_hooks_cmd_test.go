@@ -11,7 +11,7 @@ func TestCopilotHookStatus(t *testing.T) {
 		{"prompt", copilotHookPayload{HookEventName: "UserPromptSubmit"}, "running"},
 		{"tool", copilotHookPayload{HookEventName: "PostToolUse"}, "running"},
 		{"stop", copilotHookPayload{HookEventName: "Stop"}, "waiting"},
-		{"permission", copilotHookPayload{HookEventName: "PermissionRequest"}, "waiting"},
+		{"permission request may be auto-approved", copilotHookPayload{HookEventName: "PermissionRequest"}, ""},
 		{"permission notification", copilotHookPayload{HookEventName: "Notification", NotificationType: "permission_prompt"}, "waiting"},
 		{"shell notification", copilotHookPayload{HookEventName: "Notification", NotificationType: "shell_completed"}, ""},
 		{"subagent stop ignored", copilotHookPayload{HookEventName: "Stop", AgentID: "a1"}, ""},
