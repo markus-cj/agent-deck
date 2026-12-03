@@ -9,5 +9,7 @@
   {"file": "codex/issue3037-home-screen-braille-logo.txt", "tool": "codex", "expected": "waiting", "source": "#3037", "note": "fresh home screen, a braille logo row starts with a dots-spinner frame"},
   {"file": "opencode/issue2519-fresh-home-logo.txt", "tool": "opencode", "expected": "waiting", "source": "#2519", "note": "fresh home screen, block logo rows start with the pulse glyph"},
   {"file": "opencode/issue2519-live-pulse-with-composer.txt", "tool": "opencode", "expected": "active", "source": "#2519", "note": "control from the fix: a live pulse keeps the composer placeholder visible"},
-  {"file": "copilot/local-permission-dialog.txt", "tool": "copilot", "expected": "waiting", "source": "#556", "note": "Copilot CLI permission dialog blocks on the user; no copilot> prompt is visible"}
+  {"file": "copilot/local-permission-dialog.txt", "tool": "copilot", "expected": "waiting", "source": "#556", "note": "Copilot CLI permission dialog blocks on the user; no copilot> prompt is visible"},
+  {"file": "copilot/v1.0.106-idle-input-box.txt", "tool": "copilot", "expected": "waiting", "source": "#556", "note": "Copilot 1.0.106 input box with typed text and the idle footer; no › or > prompt glyph"},
+  {"file": "copilot/v1.0.106-busy-working-footer.txt", "tool": "copilot", "expected": "active", "source": "#556", "note": "Copilot 1.0.106 busy footer: Working · ctrl+c interrupt (no 'to')"}
 ]

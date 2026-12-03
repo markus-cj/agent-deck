@@ -255,6 +255,8 @@ func DefaultRawPatterns(toolName string) *RawPatterns {
 			BusyPatterns: []string{
 				"esc to interrupt",
 				"ctrl+c to interrupt",
+				// 1.0.10x busy footer: "○ Working · 42.4 KiB ctrl+c interrupt".
+				"ctrl+c interrupt",
 				"thinking",
 				"Thinking",
 				"Generating",
@@ -268,6 +270,9 @@ func DefaultRawPatterns(toolName string) *RawPatterns {
 				`re:(?m)^\s*copilot>\s*`,
 				`re:(?m)^\s*›\s`,
 				`re:(?m)^\s*>\s*$`,
+				// 1.0.10x draws the input as a ┃ box with no prompt glyph; its
+				// idle footer is the stable marker (it shows while text is typed).
+				"/ commands · ? help",
 				// Permission / choice dialogs: the agent is blocked on the user.
 				"Do you want to allow this?",
 				"to navigate · enter to select",
