@@ -626,11 +626,11 @@ func TestNotificationManager_ShowAll_StatusIcons(t *testing.T) {
 	assert.Contains(t, bar, "○") // Idle
 	assert.Contains(t, bar, "✕") // Error
 
-	// Verify format: [key] icon title
-	assert.Contains(t, bar, "[1] ● running-session")
-	assert.Contains(t, bar, "[2] ◐ waiting-session")
-	assert.Contains(t, bar, "[3] ○ idle-session")
-	assert.Contains(t, bar, "[4] ✕ error-session")
+	// Sessions needing the user stand out; idle ones are muted.
+	assert.Contains(t, bar, "[1] #[fg=#9ece6a]●#[default] running-session")
+	assert.Contains(t, bar, "#[fg=#e0af68,bold][2] ◐ waiting-session#[default]")
+	assert.Contains(t, bar, "#[fg=#787fa0][3] ○ idle-session#[default]")
+	assert.Contains(t, bar, "#[fg=#f7768e,bold][4] ✕ error-session#[default]")
 }
 
 // TestNotificationManager_DefaultMode_BackwardCompatible verifies show_all=false preserves original behavior

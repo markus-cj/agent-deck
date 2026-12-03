@@ -311,7 +311,7 @@ func (s *Session) buildStatusBarArgs() []string {
 	defaults := []option{
 		{"status", "on"},
 		{"status-style", themeStyle.statusStyle},
-		{"status-left-length", "120"},
+		{"status-left-length", "400"},
 		{"status-right", rightStatus},
 		{"status-right-length", "100"},
 	}
@@ -585,7 +585,7 @@ func InitializeStatusBarOptions() error {
 	// Set adequate status-left-length globally (default is only 10 chars!)
 	// This ensures the notification bar content is not truncated
 	// Bounded — see tmuxMutationTimeout.
-	return runBoundedMutation(DefaultSocketName(), "set-option", "-g", "status-left-length", "120")
+	return runBoundedMutation(DefaultSocketName(), "set-option", "-g", "status-left-length", "400")
 }
 
 // RefreshStatusBarImmediate forces an immediate status bar redraw for ALL connected clients.

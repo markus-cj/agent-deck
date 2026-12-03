@@ -188,9 +188,7 @@ func (nm *NotificationManager) FormatBar() string {
 	for _, e := range nm.entries {
 		var formatted string
 		if nm.showAll {
-			// Show status icon when in show_all mode
-			icon := statusIcon(e.Status)
-			formatted = fmt.Sprintf("[%s] %s %s", e.AssignedKey, icon, tmux.FormatLiteral(e.Title))
+			formatted = formatShowAllEntry(e.AssignedKey, e.Status, tmux.FormatLiteral(e.Title))
 		} else {
 			// Original format without icons (backward compatible)
 			formatted = fmt.Sprintf("[%s] %s", e.AssignedKey, tmux.FormatLiteral(e.Title))
@@ -199,6 +197,21 @@ func (nm *NotificationManager) FormatBar() string {
 	}
 
 	return "⚡ " + strings.Join(parts, " ")
+}
+
+// formatShowAllEntry colors one show_all entry so sessions that need the user
+// stand out: waiting and error entries are bold in their color, running gets
+// a green glyph, idle and stopped entries are muted.
+func formatShowAllEntry(key string, status Status, title string) string {
+	color, icon := statusColor(status), statusIcon(status)
+	switch status {
+	case StatusWaiting, StatusError:
+		return fmt.Sprintf("#[fg=%s,bold][%s] %s %s#[default]", color, key, icon, title)
+	case StatusIdle, StatusStopped:
+		return fmt.Sprintf("#[fg=%s][%s] %s %s#[default]", color, key, icon, title)
+	default:
+		return fmt.Sprintf("[%s] #[fg=%s]%s#[default] %s", key, color, icon, title)
+	}
 }
 
 // statusColor returns the tmux fg color escape for a given status, matching the TUI palette.
