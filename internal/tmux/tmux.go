@@ -668,6 +668,10 @@ type Session struct {
 	// Example: {"allow-passthrough": "all", "history-limit": "50000"}
 	OptionOverrides map[string]string
 
+	// DetachKey is the tmux key (e.g. "C-e") bound in the root table to
+	// detach from agent-deck sessions. Empty means C-q.
+	DetachKey string
+
 	// RunCommandAsInitialProcess launches Start(command) as the pane's initial
 	// process instead of sending it via SendKeysAndEnter after session creation.
 	// Sandbox sessions enable this so pane-dead detection can restart exited tools.
@@ -1392,7 +1396,16 @@ func (s *Session) Start(command string) error {
 	// alongside a native terminal client; see controlpipe.go).
 	// Bounded — see tmuxMutationTimeout. Best-effort already, and it runs on
 	// the session-create path where a wedged client would stall the create.
-	_ = s.runBoundedMutation(append([]string{"bind-key", "-n", "-T", "root", "C-q"}, ctrlQDetachBindArgs()...)...)
+	detachKey := s.DetachKey
+	if detachKey == "" {
+		detachKey = defaultDetachTmuxKey
+	}
+	_ = s.runBoundedMutation(append([]string{"bind-key", "-n", "-T", "root", detachKey}, detachBindArgs(detachKey)...)...)
+	if detachKey != defaultDetachTmuxKey {
+		// Hand C-q back to the agents (Copilot uses it to enqueue a prompt)
+		// once the detach key has moved off it.
+		_ = s.runBoundedMutation("unbind-key", "-n", "-T", "root", defaultDetachTmuxKey)
+	}
 
 	// Apply user-specified tmux option overrides from config (after defaults).
 	// These are batched into a single call when multiple overrides are present.

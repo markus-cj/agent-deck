@@ -380,12 +380,26 @@ func ctrlQDetachIfShellFormat() string {
 	return fmt.Sprintf("#{m:%s*,#{session_name}}", SessionPrefix)
 }
 
-// ctrlQDetachBindArgs returns the bind-key arguments (after "C-q") that
-// install the Ctrl+Q detach guard: a pure `if-shell -F ... detach-client`
-// command, never a run-shell/embedded-shell-script form. Kept as its own
-// function so tests can assert on the exact args Session.Start installs.
-func ctrlQDetachBindArgs() []string {
-	return []string{"if-shell", "-F", ctrlQDetachIfShellFormat(), "detach-client", ""}
+const defaultDetachTmuxKey = "C-q"
+
+// detachBindArgs returns the bind-key arguments (after the key) that install
+// the detach guard: a pure `if-shell -F ... detach-client` command, never a
+// run-shell/embedded-shell-script form. Outside agent-deck sessions the key
+// is passed through so the root binding doesn't swallow it there. Kept as
+// its own function so tests can assert on the exact args Session.Start
+// installs.
+func detachBindArgs(key string) []string {
+	return []string{"if-shell", "-F", ctrlQDetachIfShellFormat(), "detach-client", "send-keys " + key}
+}
+
+// DetachTmuxKey converts a hotkey binding such as "ctrl+e" to the tmux key
+// name "C-e". Anything other than ctrl+<letter> yields the default C-q.
+func DetachTmuxKey(binding string) string {
+	b := strings.ToLower(strings.TrimSpace(binding))
+	if len(b) == len("ctrl+x") && strings.HasPrefix(b, "ctrl+") && b[5] >= 'a' && b[5] <= 'z' {
+		return "C-" + b[5:]
+	}
+	return defaultDetachTmuxKey
 }
 
 // BindMouseStatusRightDetach binds a mouse click on the status-right area to detach.

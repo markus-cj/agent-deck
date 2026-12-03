@@ -59,13 +59,13 @@ func TestCtrlQDetachIfShellFormat_ScopedToSessionPrefixNotOneSessionName(t *test
 // asserts on the real args Session.Start feeds to bind-key so a regression
 // back to run-shell can't slip past review unnoticed.
 func TestCtrlQDetachBindArgs_UsesIfShellDetachClientDirectly(t *testing.T) {
-	args := ctrlQDetachBindArgs()
+	args := detachBindArgs("C-e")
 
 	// Exact argv, in order — not just substring presence — so a reordered or
 	// malformed arg list (e.g. -F landing after the format, or a stray extra
 	// element) fails the test instead of slipping through on a loose
 	// strings.Contains check.
-	want := []string{"if-shell", "-F", ctrlQDetachIfShellFormat(), "detach-client", ""}
+	want := []string{"if-shell", "-F", ctrlQDetachIfShellFormat(), "detach-client", "send-keys C-e"}
 	if len(args) != len(want) {
 		t.Fatalf("bind-key args have wrong shape: got %v, want %v", args, want)
 	}
@@ -78,6 +78,14 @@ func TestCtrlQDetachBindArgs_UsesIfShellDetachClientDirectly(t *testing.T) {
 	for _, a := range args {
 		if strings.Contains(a, "run-shell") {
 			t.Fatalf("binding must not use run-shell (reintroduces the #1820 shell-injection surface): %v", args)
+		}
+	}
+}
+
+func TestDetachTmuxKey(t *testing.T) {
+	for in, want := range map[string]string{"ctrl+e": "C-e", " Ctrl+D ": "C-d", "": "C-q", "ctrl+\\": "C-q", "alt+e": "C-q"} {
+		if got := DetachTmuxKey(in); got != want {
+			t.Errorf("DetachTmuxKey(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

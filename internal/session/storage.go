@@ -2052,6 +2052,7 @@ func (s *Storage) convertToInstances(data *StorageData) ([]*Instance, []*GroupDa
 		// respects user-defined keys (e.g. status = "2" for multi-line bar).
 		if tmuxSess != nil {
 			tmuxSess.OptionOverrides = inst.buildTmuxOptionOverrides()
+			tmuxSess.DetachKey = detachTmuxKey()
 		}
 
 		// PERFORMANCE: Skip UpdateStatus at load time - use cached status from SQLite

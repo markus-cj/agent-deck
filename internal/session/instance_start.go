@@ -13,6 +13,12 @@ import (
 	"github.com/asheshgoplani/agent-deck/internal/tmux"
 )
 
+// detachTmuxKey is the tmux root-table detach key matching the configured
+// [hotkeys].detach (or [tmux].detach_key).
+func detachTmuxKey() string {
+	return tmux.DetachTmuxKey(GetHotkeyOverrides()[hotkeyDetachAction])
+}
+
 // buildTmuxOptionOverrides returns tmux option overrides from user config,
 // adding remain-on-exit for sandbox sessions (needed for dead-pane detection).
 // Returns nil if no overrides apply.

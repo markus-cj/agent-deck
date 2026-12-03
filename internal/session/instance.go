@@ -1904,6 +1904,7 @@ func (i *Instance) Start() (startErr error) {
 	// Build tmux option overrides from config (e.g. allow-passthrough = "all").
 	// Sandbox sessions also get remain-on-exit for dead-pane detection.
 	i.tmuxSession.OptionOverrides = i.buildTmuxOptionOverrides()
+	i.tmuxSession.DetachKey = detachTmuxKey()
 	i.tmuxSession.RunCommandAsInitialProcess = i.IsSandboxed() || i.Tool != "shell" || i.tracksCommandExit()
 	i.applyLaunchSettingsFromConfig()
 
@@ -2370,6 +2371,7 @@ func (i *Instance) StartWithMessage(message string) (startErr error) {
 	// Build tmux option overrides from config (e.g. allow-passthrough = "all").
 	// Sandbox sessions also get remain-on-exit for dead-pane detection.
 	i.tmuxSession.OptionOverrides = i.buildTmuxOptionOverrides()
+	i.tmuxSession.DetachKey = detachTmuxKey()
 	i.tmuxSession.RunCommandAsInitialProcess = i.IsSandboxed() || i.Tool != "shell" || i.tracksCommandExit()
 	i.applyLaunchSettingsFromConfig()
 
