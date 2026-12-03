@@ -2755,6 +2755,13 @@ func (i *Instance) updateStatus(pass *StatusUpdatePass, syncMetadata bool) error
 	// (sessionstatus.Derive); the #2853 case is already cleared above.
 	deadFromRestartedAway := HookDeadNotOwnProcess(i.ID, i.hookStatus, i.hookLastUpdate)
 
+	// COPILOT EVENTS LOG: Copilot's own ordered session log outranks its
+	// hooks (copilot_events_status.go); without a verdict for this process
+	// the hook and pane paths below decide as before.
+	if i.Tool == "copilot" && !deadFromRestartedAway && i.applyCopilotEventsStatusLocked() {
+		return nil
+	}
+
 	// HOOK FAST PATH: hook-based status for tools that emit lifecycle events.
 	// Freshness is tool- and state-specific (e.g. Codex running vs waiting).
 	// When this path is stale/missing, control naturally falls through to tmux

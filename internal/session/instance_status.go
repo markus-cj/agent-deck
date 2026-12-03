@@ -372,7 +372,8 @@ func (i *Instance) terminatedPaneStatusFor(pass *StatusUpdatePass) Status {
 	if !haveExitCode {
 		exitCode, haveExitCode = i.trackedCommandExitReceipt()
 	}
-	status, substate := classifyTerminatedPaneFor(pass, exitCode, haveExitCode, i.Tool, i.hookStatus)
+	hookStatus := copilotTerminalHookStatus(i.Tool, i.CopilotSessionID, i.hookStatus)
+	status, substate := classifyTerminatedPaneFor(pass, exitCode, haveExitCode, i.Tool, hookStatus)
 	status, substate = i.classifyCustomCommandExit(status, substate, exitCode, haveExitCode)
 	i.terminatedPaneSubstate = substate
 	i.setTerminatedPaneExitCode(exitCode, haveExitCode)
@@ -405,8 +406,10 @@ func (i *Instance) applyTerminatedPaneStatusOf(pass *StatusUpdatePass, tmuxSessi
 	receiptPath := i.trackedCommandExitReceiptPath()
 	paneDeadExitStatus := i.paneDeadExitStatusForTest
 	hookStatus := i.hookStatus
+	copilotSessionID := i.CopilotSessionID
 
 	i.mu.Unlock()
+	hookStatus = copilotTerminalHookStatus(tool, copilotSessionID, hookStatus)
 	exitCode, haveExitCode := 0, false
 	if tmuxSession != nil {
 		if paneDeadExitStatus == nil {
