@@ -1875,6 +1875,12 @@ func (s *StateDB) WriteHermesSessionBinding(id, sessionID string, detectedAt tim
 	return s.writeHarnessSessionBinding(id, sessionID, "hermes", detectedAt)
 }
 
+// WriteCopilotSessionBinding records the Copilot CLI session id so a restart
+// after tmux is gone (WSL/host reboot) can still `copilot --resume` it.
+func (s *StateDB) WriteCopilotSessionBinding(id, sessionID string, detectedAt time.Time) error {
+	return s.writeHarnessSessionBinding(id, sessionID, "copilot", detectedAt)
+}
+
 // WriteKimiSessionBinding records the native id from this instance's SessionStart hook.
 func (s *StateDB) WriteKimiSessionBinding(id, sessionID string, detectedAt time.Time) error {
 	return s.writeHarnessSessionBinding(id, sessionID, "kimi", detectedAt)

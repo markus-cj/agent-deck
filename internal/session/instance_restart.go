@@ -121,6 +121,7 @@ func (i *Instance) clearSessionBindingForFreshStart() {
 		i.CopilotSessionID = ""
 		i.CopilotDetectedAt = time.Time{}
 		i.CopilotStartedAt = 0
+		i.persistCopilotSessionBinding("")
 	}
 
 	if i.Tool == "antigravity" {
@@ -1136,7 +1137,10 @@ func (i *Instance) restart(env map[string]string) (err error) {
 		case i.Tool == "omp":
 			command = i.buildOMPCommand(i.Command)
 		case i.Tool == "copilot":
-			command = i.buildCopilotCommand(i.Command)
+			// Same resume-aware builder as Start(): a dead pane (e.g. after a
+			// reboot) must come back with --resume <persisted id>, not fresh.
+			command = buildCopilotCommand(i)
+			i.CopilotStartedAt = time.Now().UnixMilli()
 		case i.Tool == "crush":
 			command = i.buildCrushCommand(i.Command)
 		case i.Tool == "cursor":

@@ -18,8 +18,9 @@ func TestHookStatusTool_MatchesInstallerSet(t *testing.T) {
 		"kimi",        // cmd/agent-deck/kimi_hooks_cmd.go
 		"cursor",      // cmd/agent-deck/cursor_hooks_cmd.go
 		"pi",          // cmd/agent-deck/pi_hooks_cmd.go
+		"copilot",     // cmd/agent-deck/copilot_hooks_cmd.go
 	}
-	noInstaller := []string{"opencode", "crush", "muse", "copilot", "deepseek", "shell", "", "unknown-tool"}
+	noInstaller := []string{"opencode", "crush", "muse", "deepseek", "shell", "", "unknown-tool"}
 
 	for _, tool := range installerBacked {
 		if !HookStatusTool(tool) {

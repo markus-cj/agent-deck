@@ -20,6 +20,9 @@ var hookStatusToolNames = map[string]bool{
 	"hermes":      true,
 	"kimi":        true,
 	"cursor":      true,
+	// copilot reports through the user hook file that
+	// `agent-deck copilot-hooks install` writes into ~/.copilot/hooks.
+	"copilot": true,
 	// pi (pi-coding-agent) emits through the agent-deck extension that
 	// `agent-deck pi-hooks install` writes into pi's extensions dir (#2222).
 	"pi": true,

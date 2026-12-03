@@ -76,6 +76,7 @@ var excludedCommands = []excludedCommand{
 	{"uninstall", "destructive: removes installed files"},
 	{"migrate-paths", "mutates on-disk layout (copies legacy files into XDG paths)"},
 	{"hook-handler", "reads a hook payload from stdin; not a normal CLI invocation"},
+	{"copilot-hook", "reads a hook payload from stdin; not a normal CLI invocation"},
 	{"codex-notify", "reads a hook payload from stdin; not a normal CLI invocation"},
 	{"notify-daemon", "starts a long-running daemon"},
 	{"run-task", "executes an arbitrary configured task"},

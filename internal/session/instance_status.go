@@ -49,7 +49,8 @@ var hookPinPaneActivity = func(s *tmux.Session) int64 {
 // session_shutdown ("dead") may have dropped to a fallback shell, and a stale
 // running event is what the window exists to expire. Caller holds i.mu.
 func (i *Instance) hookHeldByTerminalEventLocked() bool {
-	if !strings.EqualFold(strings.TrimSpace(i.Tool), "pi") ||
+	tool := strings.ToLower(strings.TrimSpace(i.Tool))
+	if (tool != "pi" && tool != "copilot") ||
 		i.hookStatus != "waiting" || i.hookLastUpdate.IsZero() {
 		return false
 	}

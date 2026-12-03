@@ -268,6 +268,10 @@ func DefaultRawPatterns(toolName string) *RawPatterns {
 				`re:(?m)^\s*copilot>\s*`,
 				`re:(?m)^\s*›\s`,
 				`re:(?m)^\s*>\s*$`,
+				// Permission / choice dialogs: the agent is blocked on the user.
+				"Do you want to allow this?",
+				"to navigate · enter to select",
+				`re:(?m)^[\s│]*❯\s*\d+\.\s`,
 			},
 		}
 	case "cursor":

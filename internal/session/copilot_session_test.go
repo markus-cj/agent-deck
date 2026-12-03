@@ -294,6 +294,15 @@ func TestBuildCopilotCommand_Fresh(t *testing.T) {
 	}
 }
 
+func TestBuildCopilotCommand_ExportsInstanceID(t *testing.T) {
+	inst := &Instance{ID: "abc-123", Tool: "copilot", Command: "copilot"}
+
+	cmd := buildCopilotCommand(inst)
+	if !strings.Contains(cmd, "AGENTDECK_INSTANCE_ID=abc-123 ") {
+		t.Errorf("expected AGENTDECK_INSTANCE_ID in launch command, got %q", cmd)
+	}
+}
+
 func TestBuildCopilotCommand_WithModel(t *testing.T) {
 	inst := &Instance{
 		Tool:         "copilot",

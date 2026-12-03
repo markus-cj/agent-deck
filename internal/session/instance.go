@@ -1842,7 +1842,8 @@ func (i *Instance) Start() (startErr error) {
 		}
 		command = i.buildOMPCommand(i.Command)
 	case i.Tool == "copilot":
-		command = i.buildCopilotCommand(i.Command)
+		command = buildCopilotCommand(i)
+		i.CopilotStartedAt = time.Now().UnixMilli()
 	case i.Tool == "muse":
 		command = i.buildMuseCommand(i.Command)
 	case i.Tool == "cursor":
@@ -2300,7 +2301,8 @@ func (i *Instance) StartWithMessage(message string) (startErr error) {
 		}
 		command = i.buildOMPCommand(i.Command)
 	case i.Tool == "copilot":
-		command = i.buildCopilotCommand(i.Command)
+		command = buildCopilotCommand(i)
+		i.CopilotStartedAt = time.Now().UnixMilli()
 	case i.Tool == "crush":
 		command = i.buildCrushCommand(i.Command)
 	case i.Tool == "muse":

@@ -63,7 +63,7 @@ func TestCompletionTopLevelNames_IncludesCoreCommands(t *testing.T) {
 			t.Errorf("completionTopLevelNames() missing %q", want)
 		}
 	}
-	for _, unwanted := range []string{"__complete", "hook-handler", "codex-notify", "notify-daemon", "mcp-proxy"} {
+	for _, unwanted := range []string{"__complete", "hook-handler", "copilot-hook", "codex-notify", "notify-daemon", "mcp-proxy"} {
 		for _, n := range names {
 			if n == unwanted {
 				t.Errorf("completionTopLevelNames() should not offer internal command %q", unwanted)

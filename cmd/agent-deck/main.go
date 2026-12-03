@@ -865,6 +865,12 @@ func main() {
 		case "cursor-hooks":
 			handleCursorHooks(args[1:])
 			return
+		case "copilot-hooks":
+			handleCopilotHooks(args[1:])
+			return
+		case "copilot-hook":
+			handleCopilotHook()
+			return
 		case "tmux-hooks":
 			handleTmuxHooks(args[1:])
 			return
@@ -1957,7 +1963,7 @@ var commandRegistry = map[string]bool{
 	"remote": true, "remote-agent": true, "provider": true, "system": true, "worktree": true, "wt": true, "costs": true, "stats": true, "open": true, "switch": true, "todo": true, "ask": true, "browser": true, "file": true, "events": true, "triggers": true, "orders": true, "trace": true, "daemon": true, "usage": true, "web": true, "config": true, "recall": true, "connect": true, "voice": true, "needs-me": true,
 	"uninstall": true, "migrate-paths": true, "hook-handler": true,
 	"codex-notify": true, "hooks": true, "codex-hooks": true, "gemini-hooks": true,
-	"hermes-hooks": true, "kimi-hooks": true, "cursor-hooks": true, "tmux-hooks": true, "pi-hooks": true, "deepseek": true, "notify-daemon": true,
+	"hermes-hooks": true, "kimi-hooks": true, "cursor-hooks": true, "copilot-hooks": true, "copilot-hook": true, "tmux-hooks": true, "pi-hooks": true, "deepseek": true, "notify-daemon": true,
 	"run-task": true, "inbox": true, "msg": true, "feedback": true, "whats-new": true, "telemetry": true,
 	"debug-dump": true, "version": true, "--version": true, "-v": true,
 	"help": true, "--help": true, "-h": true, "completion": true,
@@ -5321,6 +5327,7 @@ func printHelp() {
 	fmt.Println("  gemini-hooks     Manage Gemini hook integration")
 	fmt.Println("  hermes-hooks     Manage Hermes Agent hook integration")
 	fmt.Println("  cursor-hooks     Manage Cursor Agent CLI hook integration")
+	fmt.Println("  copilot-hooks    Manage GitHub Copilot CLI hook integration")
 	fmt.Println("  tmux-hooks       Manage the window policy hook on the tmux server")
 	fmt.Println("  pi-hooks         Manage pi (pi-coding-agent) hook integration")
 	fmt.Println("  deepseek         Inspect the DeepSeek Harness (dsh) integration")
@@ -5400,6 +5407,9 @@ func printHelp() {
 	fmt.Println("  cursor-hooks install      Install Cursor hooks")
 	fmt.Println("  cursor-hooks uninstall    Remove Cursor hooks")
 	fmt.Println("  cursor-hooks status       Show Cursor hooks install status")
+	fmt.Println("  copilot-hooks install     Install Copilot hooks (status from lifecycle events)")
+	fmt.Println("  copilot-hooks uninstall   Remove Copilot hooks")
+	fmt.Println("  copilot-hooks status      Show Copilot hooks install status")
 	fmt.Println("  tmux-hooks install        Install or refresh the tmux window policy hook")
 	fmt.Println("  tmux-hooks uninstall      Remove the tmux window policy hook (only if agent-deck's)")
 	fmt.Println("  tmux-hooks status         Show whether the tmux hook slot is agent-deck's")

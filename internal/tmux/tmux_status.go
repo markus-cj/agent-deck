@@ -324,6 +324,9 @@ func (s *Session) GetStatus() (string, error) {
 
 			// Not busy. Check for prompt indicators to distinguish YELLOW vs fall-through.
 			hasPrompt := s.hasPromptIndicator(content)
+			if hasPrompt && s.hasBlockingDialog(content) {
+				s.stateTracker.acknowledged = false
+			}
 			if hasPrompt {
 				// Record the observed activity timestamp so subsequent polls with
 				// unchanged window_activity skip redundant CapturePane calls.
@@ -595,6 +598,9 @@ func (s *Session) GetStatus() (string, error) {
 			return "active", nil
 		}
 		if captureErr == nil && s.hasPromptIndicator(content) {
+			if s.hasBlockingDialog(content) {
+				s.stateTracker.acknowledged = false
+			}
 			// Not busy, but prompt visible. Transition to waiting/idle.
 			if !s.stateTracker.acknowledged {
 				if s.shouldHoldActiveOnPromptLocked() {
@@ -1838,4 +1844,17 @@ func stripControlChars(content string) string {
 func (s *Session) hashContent(content string) string {
 	h := sha256.Sum256([]byte(content))
 	return hex.EncodeToString(h[:])
+}
+
+// hasBlockingDialog reports whether the pane shows a Copilot permission or
+// choice dialog. The agent cannot continue until it is answered, so having
+// looked at the session must not demote it from waiting to idle.
+func (s *Session) hasBlockingDialog(content string) bool {
+	tool := inferToolFromSessionFields(s.detectedTool, s.customToolName, s.launchCommand())
+	if tool != "copilot" {
+		return false
+	}
+	recent := strings.Join(lastNLines(content, 25), "\n")
+	return strings.Contains(recent, "Do you want to allow this?") ||
+		strings.Contains(recent, "to navigate · enter to select")
 }

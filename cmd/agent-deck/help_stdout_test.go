@@ -56,7 +56,7 @@ var appHelpProbes = [][]string{
 
 // silentHelp names internal hook entry points that print nothing for --help:
 // their stdout is a hook protocol, so they only exit 0 quietly.
-var silentHelp = map[string]bool{"hook-handler": true, "codex-notify": true}
+var silentHelp = map[string]bool{"hook-handler": true, "codex-notify": true, "copilot-hook": true}
 
 // An explicit help request is an answer, not an error: the whole usage goes
 // to stdout and the exit is 0. A caller that reads stdout on exit 0 (the app's

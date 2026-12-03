@@ -413,6 +413,7 @@ func (i *Instance) PostStartSync(maxWait time.Duration) {
 			if sid := detectCopilotSessionFromDisk(cwd, startedAfter); sid != "" {
 				i.CopilotSessionID = sid
 				i.CopilotDetectedAt = time.Now()
+				i.persistCopilotSessionBinding(sid)
 				if i.tmuxSession != nil {
 					_ = i.tmuxSession.SetEnvironment("COPILOT_SESSION_ID", sid)
 				}

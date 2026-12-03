@@ -253,6 +253,14 @@ func (i *Instance) UpdateHookStatus(status *HookStatus) {
 	switch {
 	case i.Tool == "hermes":
 		i.bindHermesSessionFromHook(sessionID, hookSource, status.Event, status.Platform, status.Cwd, status.UpdatedAt)
+	case i.Tool == "copilot":
+		// SessionStart also fires on /resume and /new, so the binding follows
+		// the conversation the pane actually holds.
+		if status.Event == "SessionStart" && sessionID != i.CopilotSessionID {
+			i.CopilotSessionID = sessionID
+			i.CopilotDetectedAt = time.Now()
+			i.persistCopilotSessionBinding(sessionID)
+		}
 	case i.Tool == "kimi":
 		if !i.bindKimiSessionFromHook(sessionID, hookSource, status.Event, status.ClientType, status.Cwd, status.UpdatedAt) {
 			restoreHook()

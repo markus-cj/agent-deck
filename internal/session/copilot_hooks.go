@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
+
+	"github.com/asheshgoplani/agent-deck/internal/atomicfile"
 )
 
 // getCopilotHomeDir returns the Copilot CLI config/state directory.
@@ -186,6 +188,14 @@ func buildCopilotCommand(i *Instance) string {
 	// AGENTDECK_* on the command line, so the process has it from the start (#3451).
 	envPrefix := i.buildEnvSourceCommand() + i.agentDeckEnvExports()
 
+	// The copilot-hook command identifies its instance only through this env.
+	// The tmux session env set after launch never reaches an already-running
+	// pane, so without it no hook fires and the session id is never recorded.
+	if i.ID != "" {
+		envPrefix += fmt.Sprintf("AGENTDECK_INSTANCE_ID=%s AGENTDECK_PROFILE=%s ",
+			shellescape.Quote(i.ID), shellescape.Quote(sessionProfileEnvValue()))
+	}
+
 	// Determine model flag
 	modelFlag := ""
 	if i.CopilotModel != "" {
@@ -209,9 +219,11 @@ func buildCopilotCommand(i *Instance) string {
 		}
 	}
 
+	// A bare "copilot" honours the [copilot] command override; anything else
+	// is the session's own custom command and runs as-is.
 	baseCmd := i.Command
-	if baseCmd == "" {
-		baseCmd = "copilot"
+	if baseCmd == "" || baseCmd == "copilot" {
+		baseCmd = GetToolCommand("copilot")
 	}
 
 	// If we already have a session ID with conversation data, resume
@@ -266,6 +278,7 @@ func (i *Instance) detectCopilotSessionAsync() {
 		if sessionID != "" {
 			i.CopilotSessionID = sessionID
 			i.CopilotDetectedAt = time.Now()
+			i.persistCopilotSessionBinding(sessionID)
 
 			// Propagate to tmux env for restart
 			if i.tmuxSession != nil {
@@ -300,4 +313,110 @@ func (i *Instance) GetCopilotOptions() *CopilotOptions {
 		return nil
 	}
 	return opts
+}
+
+// agentDeckCopilotHookFile is the user-level hook file agent-deck owns. It
+// is separate from the user's own hook files, so install and uninstall never
+// have to merge into or edit anything the user wrote.
+const agentDeckCopilotHookFile = "agent-deck.json"
+
+// copilotHookEvents are the PascalCase events agent-deck listens to. The
+// PascalCase form makes Copilot send hook_event_name and snake_case fields.
+var copilotHookEvents = []string{
+	"SessionStart",
+	"SessionEnd",
+	"UserPromptSubmit",
+	"PreToolUse",
+	"PostToolUse",
+	"PostToolUseFailure",
+	"Stop",
+	"PermissionRequest",
+	"Notification",
+}
+
+// CopilotHooksPath is the file InjectCopilotHooks writes.
+func CopilotHooksPath() string {
+	return filepath.Join(getCopilotHomeDir(), "hooks", agentDeckCopilotHookFile)
+}
+
+type copilotHookEntry struct {
+	Type       string `json:"type"`
+	Bash       string `json:"bash"`
+	TimeoutSec int    `json:"timeoutSec"`
+}
+
+type copilotHooksFile struct {
+	Version int                           `json:"version"`
+	Hooks   map[string][]copilotHookEntry `json:"hooks"`
+}
+
+func copilotHooksContent(binary string) ([]byte, error) {
+	f := copilotHooksFile{Version: 1, Hooks: map[string][]copilotHookEntry{}}
+	for _, event := range copilotHookEvents {
+		f.Hooks[event] = []copilotHookEntry{{
+			Type:       "command",
+			Bash:       shellescape.Quote(binary) + " copilot-hook",
+			TimeoutSec: 5,
+		}}
+	}
+	return json.MarshalIndent(f, "", "  ")
+}
+
+// InjectCopilotHooks writes the agent-deck hook file. Returns true when the
+// file was created or changed.
+func InjectCopilotHooks(binary string) (bool, error) {
+	data, err := copilotHooksContent(binary)
+	if err != nil {
+		return false, err
+	}
+	data = append(data, '\n')
+	path := CopilotHooksPath()
+	if existing, err := os.ReadFile(path); err == nil && string(existing) == string(data) {
+		return false, nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return false, fmt.Errorf("create hooks dir: %w", err)
+	}
+	if err := atomicfile.WriteFile(path, data, 0644); err != nil {
+		return false, fmt.Errorf("write %s: %w", path, err)
+	}
+	sessionLog.Info("copilot_hooks_installed", slog.String("path", path))
+	return true, nil
+}
+
+// RemoveCopilotHooks deletes the agent-deck hook file. Returns true when it existed.
+func RemoveCopilotHooks() (bool, error) {
+	err := os.Remove(CopilotHooksPath())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
+// CheckCopilotHooksInstalled reports whether every required event is wired to
+// agent-deck's copilot-hook command.
+func CheckCopilotHooksInstalled() bool {
+	data, err := os.ReadFile(CopilotHooksPath())
+	if err != nil {
+		return false
+	}
+	var f copilotHooksFile
+	if json.Unmarshal(data, &f) != nil {
+		return false
+	}
+	for _, event := range copilotHookEvents {
+		found := false
+		for _, e := range f.Hooks[event] {
+			if strings.Contains(e.Bash, "copilot-hook") {
+				found = true
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
