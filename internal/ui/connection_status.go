@@ -23,16 +23,16 @@ func connectionStatusLine(archived bool, status session.Status) (text string, st
 	}
 }
 
-// statusBucket maps a session status onto the five buckets the list draws and
+// statusBucket maps a session status onto the buckets the list draws and
 // the header tally, filter pills and group preview count: running, waiting,
-// idle, stopped, error. Every other status (starting, queued, or an empty or
-// unknown value) draws ○ and counts as idle, so a row the list shows is never
-// missing from a count (visualcheck 2026-09-23: a "starting" row drew ○ while
-// the header summed to one session fewer than the list).
+// idle, stopped, error, interrupted. Every other status (starting, queued, or
+// an empty or unknown value) draws ○ and counts as idle, so a row the list
+// shows is never missing from a count (visualcheck 2026-09-23: a "starting"
+// row drew ○ while the header summed to one session fewer than the list).
 func statusBucket(status session.Status) session.Status {
 	switch status {
 	case session.StatusRunning, session.StatusWaiting, session.StatusIdle,
-		session.StatusStopped, session.StatusError:
+		session.StatusStopped, session.StatusError, session.StatusInterrupted:
 		return status
 	default:
 		return session.StatusIdle
@@ -53,6 +53,9 @@ func rowStatusGlyph(status session.Status, substate session.Substate, archived b
 		icon, style = "◐", SessionStatusWaiting
 	case session.StatusError:
 		icon, style = "✕", SessionStatusError
+	case session.StatusInterrupted:
+		// Soft stop mid-turn (reboot/SIGTERM): not a crash ✕, not a deliberate ■.
+		icon, style = "⏸", SessionStatusWaiting
 	case session.StatusStopped:
 		icon, style = "■", SessionStatusStopped
 	default:

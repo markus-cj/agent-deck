@@ -55,8 +55,8 @@ func TestCLIStatusCandidatesClassifiesAbsentErrorRows(t *testing.T) {
 	if code := tracked.ExitCode(); code == nil || *code != 3 {
 		t.Fatalf("tracked row exit_code=%v, want 3", code)
 	}
-	if cleanHook.Status != StatusStopped {
-		t.Fatalf("hook tool with a waiting hook: status=%s, want stopped (#2091)", cleanHook.Status)
+	if cleanHook.Status != StatusWaiting {
+		t.Fatalf("hook tool with a waiting hook: status=%s, want waiting (restore calm prior)", cleanHook.Status)
 	}
 	if noHook.Status != StatusError || noHook.HistoricalSubstate() != SubstateUnknownExit {
 		t.Fatalf("hook tool without hook evidence: status=%s substate=%s, want error/unknown-exit",

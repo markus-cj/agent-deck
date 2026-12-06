@@ -34,7 +34,8 @@ func TestRefreshSnapshotHookStatuses_Issue3264RestartOldSessionEndNotError(t *te
 		want   session.Status
 	}{
 		{"restarted process alive", os.Getpid(), session.StatusWaiting},
-		{"restarted process gone", gone, session.StatusError},
+		// Prior was waiting: a dead hook restores calm status, not error.
+		{"restarted process gone", gone, session.StatusWaiting},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			id := "sess-3264-web-" + filepath.Base(t.Name())

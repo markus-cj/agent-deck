@@ -13,12 +13,15 @@ func summaryBucket(status session.Status) session.Status {
 }
 
 // compactStatusLine is the one-line `status` summary: waiting, running and
-// idle always, then stopped and error when not zero, so a profile of errored
-// sessions no longer reads "0 waiting • 0 running • 0 idle".
-func compactStatusLine(waiting, running, idle, stopped, errored int) string {
+// idle always, then stopped, interrupted and error when not zero, so a
+// profile of errored sessions no longer reads "0 waiting • 0 running • 0 idle".
+func compactStatusLine(waiting, running, idle, stopped, interrupted, errored int) string {
 	line := fmt.Sprintf("%d waiting • %d running • %d idle", waiting, running, idle)
 	if stopped > 0 {
 		line += fmt.Sprintf(" • %d stopped", stopped)
+	}
+	if interrupted > 0 {
+		line += fmt.Sprintf(" • %d interrupted", interrupted)
 	}
 	if errored > 0 {
 		line += fmt.Sprintf(" • %d error", errored)

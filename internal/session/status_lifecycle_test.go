@@ -93,7 +93,9 @@ func TestStatusCycle_ShellSessionNoCommand(t *testing.T) {
 }
 
 // TestStatusCycle_KilledExternally verifies that when a tmux session is killed
-// externally (not via inst.Kill()), UpdateStatus detects this and sets StatusError.
+// externally (not via inst.Kill()), UpdateStatus detects this and classifies
+// from the prior status: an idle/waiting session is restored, a running one
+// becomes interrupted (not a generic error).
 func TestStatusCycle_KilledExternally(t *testing.T) {
 	skipIfNoTmuxServer(t)
 
@@ -106,6 +108,8 @@ func TestStatusCycle_KilledExternally(t *testing.T) {
 
 	// Wait for grace period
 	time.Sleep(2 * time.Second)
+	require.NoError(t, inst.UpdateStatus())
+	prior := inst.Status
 
 	// Verify session exists before external kill
 	require.True(t, inst.Exists(), "session should exist before external kill")
@@ -121,8 +125,14 @@ func TestStatusCycle_KilledExternally(t *testing.T) {
 	err = inst.UpdateStatus()
 	require.NoError(t, err, "UpdateStatus() should succeed even when session is gone")
 
-	// Should be StatusError after external kill
-	assert.Equal(t, StatusError, inst.Status, "status should be error after external kill")
+	switch prior {
+	case StatusIdle, StatusWaiting:
+		assert.Equal(t, prior, inst.Status, "calm prior should be restored after external kill")
+	case StatusRunning, StatusStarting:
+		assert.Equal(t, StatusInterrupted, inst.Status, "mid-work prior should become interrupted")
+	default:
+		assert.NotEqual(t, StatusRunning, inst.Status)
+	}
 }
 
 // TestHookFastPath_RunningStatus verifies that when a Claude-compatible instance

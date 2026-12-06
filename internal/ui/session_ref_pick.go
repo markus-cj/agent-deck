@@ -177,7 +177,7 @@ func (h *Home) sessionRefTarget() (src, dst *session.Instance, why string) {
 		false, nil); r != nil {
 		return src, nil, sessionRefRefusalText(r, dst)
 	}
-	if st := dst.GetStatusThreadSafe(); st == session.StatusStopped || st == session.StatusError {
+	if st := dst.GetStatusThreadSafe(); st == session.StatusStopped || st == session.StatusError || st == session.StatusInterrupted {
 		return src, nil, fmt.Sprintf("%s is not running: start it first (%s)", dst.Title, h.actionKey(hotkeyRestart))
 	}
 	return src, dst, ""

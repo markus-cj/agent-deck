@@ -127,13 +127,18 @@ func (h *Home) renderHeaderSSHSegments(now time.Time) (full, compact string) {
 // PERFORMANCE: Increased from 100ms to 500ms - status changes are rare
 // during UI interaction, and longer cache reduces View() overhead
 func (h *Home) countSessionStatuses() (running, waiting, idle, stopped, errored int) {
+	running, waiting, idle, stopped, _, errored = h.countSessionStatusesFull()
+	return
+}
+
+func (h *Home) countSessionStatusesFull() (running, waiting, idle, stopped, interrupted, errored int) {
 	// Return cached values if valid and not expired
 	const cacheDuration = 500 * time.Millisecond
 	if h.cachedStatusCounts.valid.Load() &&
 		time.Since(h.cachedStatusCounts.timestamp) < cacheDuration {
 		return h.cachedStatusCounts.running, h.cachedStatusCounts.waiting,
 			h.cachedStatusCounts.idle, h.cachedStatusCounts.stopped,
-			h.cachedStatusCounts.errored
+			h.cachedStatusCounts.interrupted, h.cachedStatusCounts.errored
 	}
 
 	// Compute counts
@@ -166,6 +171,8 @@ func (h *Home) countSessionStatuses() (running, waiting, idle, stopped, errored 
 			// canonical contract (see internal/session/instance.go) —
 			// crashes still surface as StatusError below.
 			stopped++
+		case session.StatusInterrupted:
+			interrupted++
 		case session.StatusError:
 			errored++
 		}
@@ -217,6 +224,8 @@ func (h *Home) countSessionStatuses() (running, waiting, idle, stopped, errored 
 				idle++
 			case session.StatusStopped:
 				stopped++
+			case session.StatusInterrupted:
+				interrupted++
 			case session.StatusError:
 				errored++
 			}
@@ -229,10 +238,11 @@ func (h *Home) countSessionStatuses() (running, waiting, idle, stopped, errored 
 	h.cachedStatusCounts.waiting = waiting
 	h.cachedStatusCounts.idle = idle
 	h.cachedStatusCounts.stopped = stopped
+	h.cachedStatusCounts.interrupted = interrupted
 	h.cachedStatusCounts.errored = errored
 	h.cachedStatusCounts.valid.Store(true)
 	h.cachedStatusCounts.timestamp = time.Now()
-	return running, waiting, idle, stopped, errored
+	return running, waiting, idle, stopped, interrupted, errored
 }
 
 // renderFilterBar renders the quick filter pills
@@ -2669,7 +2679,7 @@ func (h *Home) curatedContextHints(item session.Item) []footerHint {
 // concurrently with backgroundStatusUpdate (PR #1289 review nit 2).
 func sessionIsDead(s *session.Instance) bool {
 	status := s.GetStatusThreadSafe()
-	return status == session.StatusStopped || status == session.StatusError
+	return status == session.StatusStopped || status == session.StatusError || status == session.StatusInterrupted
 }
 
 // sessionIsQueued reports whether a session is waiting for a group slot and has
