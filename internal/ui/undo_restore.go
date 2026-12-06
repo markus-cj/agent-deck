@@ -31,7 +31,7 @@ func (p undoPrevState) wantsRestart() bool {
 	if p.archived {
 		return false
 	}
-	return p.status != session.StatusStopped && p.status != session.StatusError
+	return p.status != session.StatusStopped && p.status != session.StatusError && p.status != session.StatusInterrupted
 }
 
 // restartForUndo restarts a session an undo brings back (a seam for tests).

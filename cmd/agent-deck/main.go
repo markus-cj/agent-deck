@@ -4227,12 +4227,13 @@ func handleRename(profile string, args []string) {
 
 // statusCounts holds session counts by status
 type statusCounts struct {
-	running int
-	waiting int
-	idle    int
-	err     int
-	stopped int
-	total   int
+	running      int
+	waiting      int
+	idle         int
+	err          int
+	stopped      int
+	interrupted  int
+	total        int
 }
 
 // statusInstances is the set `status` reports on: sessions that are not
@@ -4277,6 +4278,8 @@ func countByStatus(instances []*session.Instance, wantSubstate func(session.Stat
 			counts.err++
 		case session.StatusStopped:
 			counts.stopped++
+		case session.StatusInterrupted:
+			counts.interrupted++
 		}
 		counts.total++
 	}
@@ -4361,7 +4364,7 @@ func handleStatus(profile string, args []string) {
 
 	if len(instances) == 0 {
 		if *jsonOutput {
-			fmt.Println(`{"waiting": 0, "running": 0, "idle": 0, "error": 0, "stopped": 0, "total": 0}`)
+			fmt.Println(`{"waiting": 0, "running": 0, "idle": 0, "error": 0, "stopped": 0, "interrupted": 0, "total": 0}`)
 		} else if *quiet || *quietShort {
 			fmt.Println("0")
 		} else {
@@ -4388,13 +4391,14 @@ func handleStatus(profile string, args []string) {
 		BackgroundWork *tmux.BackgroundWork `json:"background_work,omitempty"`
 	}
 	type statusJSON struct {
-		Waiting  int                 `json:"waiting"`
-		Running  int                 `json:"running"`
-		Idle     int                 `json:"idle"`
-		Error    int                 `json:"error"`
-		Stopped  int                 `json:"stopped"`
-		Total    int                 `json:"total"`
-		Sessions []statusSessionJSON `json:"sessions,omitempty"`
+		Waiting     int                 `json:"waiting"`
+		Running     int                 `json:"running"`
+		Idle        int                 `json:"idle"`
+		Error       int                 `json:"error"`
+		Stopped     int                 `json:"stopped"`
+		Interrupted int                 `json:"interrupted"`
+		Total       int                 `json:"total"`
+		Sessions    []statusSessionJSON `json:"sessions,omitempty"`
 	}
 	// Quiet text output prints only the waiting count, so it needs no per-row substate.
 	showRows := (*verbose || *verboseShort) && (*jsonOutput || !(*quiet || *quietShort))
@@ -4433,13 +4437,14 @@ func handleStatus(profile string, args []string) {
 	// Output based on flags
 	if *jsonOutput {
 		resp := statusJSON{
-			Waiting:  counts.waiting,
-			Running:  counts.running,
-			Idle:     counts.idle,
-			Error:    counts.err,
-			Stopped:  counts.stopped,
-			Total:    counts.total,
-			Sessions: rows,
+			Waiting:     counts.waiting,
+			Running:     counts.running,
+			Idle:        counts.idle,
+			Error:       counts.err,
+			Stopped:     counts.stopped,
+			Interrupted: counts.interrupted,
+			Total:       counts.total,
+			Sessions:    rows,
 		}
 		output, _ := json.Marshal(resp)
 		fmt.Println(string(output))
@@ -4486,12 +4491,13 @@ func handleStatus(profile string, args []string) {
 		printStatusGroup("RUNNING", "●", session.StatusRunning)
 		printStatusGroup("IDLE", "○", session.StatusIdle)
 		printStatusGroup("STOPPED", "■", session.StatusStopped)
+		printStatusGroup("INTERRUPTED", "⏸", session.StatusInterrupted)
 		printStatusGroup("ERROR", "✕", session.StatusError)
 
 		fmt.Printf("Total: %d sessions in profile '%s'\n", counts.total, storage.Profile())
 	} else {
 		// Compact output
-		fmt.Println(compactStatusLine(counts.waiting, counts.running, counts.idle, counts.stopped, counts.err))
+		fmt.Println(compactStatusLine(counts.waiting, counts.running, counts.idle, counts.stopped, counts.interrupted, counts.err))
 	}
 
 	// Show update notice if available (skip for JSON/quiet output)

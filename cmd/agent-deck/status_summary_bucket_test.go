@@ -11,9 +11,10 @@ func TestSummaryBucket_StartingAndQueuedCountAsIdle(t *testing.T) {
 		session.StatusRunning:  session.StatusRunning,
 		session.StatusWaiting:  session.StatusWaiting,
 		session.StatusIdle:     session.StatusIdle,
-		session.StatusStopped:  session.StatusStopped,
-		session.StatusError:    session.StatusError,
-		session.StatusStarting: session.StatusIdle,
+		session.StatusStopped:      session.StatusStopped,
+		session.StatusError:        session.StatusError,
+		session.StatusInterrupted:  session.StatusInterrupted,
+		session.StatusStarting:     session.StatusIdle,
 		session.StatusQueued:   session.StatusIdle,
 		session.Status(""):     session.StatusIdle,
 	} {

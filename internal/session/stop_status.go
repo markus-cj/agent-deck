@@ -78,13 +78,13 @@ func WriteStoppedAfterKill(storage *Storage, inst *Instance, pre StopPreKill) {
 		applied, err := db.WriteStatusIfCurrent(inst.ID, prior, stopped, inst.Tool)
 		return err == nil && applied
 	}
-	if replace(pre.Status) || replace(string(StatusError)) {
+	if replace(pre.Status) || replace(string(StatusError)) || replace(string(StatusInterrupted)) {
 		return
 	}
 	if !stopPaneGone(storage, inst, pre) {
 		return
 	}
-	for _, prior := range []string{string(StatusRunning), string(StatusWaiting), string(StatusIdle), string(StatusError)} {
+	for _, prior := range []string{string(StatusRunning), string(StatusWaiting), string(StatusIdle), string(StatusError), string(StatusInterrupted)} {
 		if replace(prior) {
 			return
 		}

@@ -158,7 +158,7 @@ func handleSessionRemove(profile string, args []string) {
 // isRemovableStatus returns true for states where a session can be removed
 // from the registry without --force.
 func isRemovableStatus(s session.Status) bool {
-	return s == session.StatusStopped || s == session.StatusError
+	return s == session.StatusStopped || s == session.StatusError || s == session.StatusInterrupted
 }
 
 // needsForceToRemove reports whether removing inst would kill a session that

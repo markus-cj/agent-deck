@@ -586,7 +586,7 @@ func MenuKey(key, description string) string {
 
 // StatusIndicator returns a styled status indicator.
 // Read-locked to protect against concurrent style access during live theme switches.
-// Standard symbols: ● running, ◐ waiting, ○ idle, ✕ error, ⟳ starting
+// Standard symbols: ● running, ◐ waiting, ○ idle, ✕ error, ⏸ interrupted, ⟳ starting
 func StatusIndicator(status string) string {
 	themeMu.RLock()
 	defer themeMu.RUnlock()
@@ -599,6 +599,8 @@ func StatusIndicator(status string) string {
 		return IdleStyle.Render("○")
 	case "error":
 		return ErrorIndicatorStyle.Render("✕")
+	case "interrupted":
+		return WaitingStyle.Render("⏸")
 	case "starting":
 		return WaitingStyle.Render("⟳") // Use yellow color, spinning arrow symbol
 	default:

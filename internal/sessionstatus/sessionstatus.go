@@ -159,7 +159,18 @@ func Derive(in Input) Decision {
 		if !fresh || session.HookDeadNotOwnProcess(in.InstanceID, in.Hook.Status, in.Hook.UpdatedAt) {
 			return keep
 		}
-		return Decision{Status: session.StatusError, Applied: true}
+		// Reboot/shutdown SessionEnd: interrupt only mid-turn; restore calm
+		// priors. Matches classifyUnexpectedStop in instance_status.go.
+		switch in.PriorStatus {
+		case session.StatusWaiting, session.StatusIdle:
+			return Decision{Status: in.PriorStatus, Applied: true}
+		case session.StatusRunning, session.StatusStarting:
+			return Decision{Status: session.StatusInterrupted, Applied: true}
+		case session.StatusInterrupted:
+			return Decision{Status: session.StatusInterrupted, Applied: true}
+		default:
+			return Decision{Status: session.StatusError, Applied: true}
+		}
 	}
 	return keep
 }

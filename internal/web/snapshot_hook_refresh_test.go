@@ -309,10 +309,10 @@ func TestParity_WaitingStatusFlowsThroughHandler(t *testing.T) {
 	}
 }
 
-// TestParity_DeadHookFlipsToError verifies the symmetric override: a snapshot
-// stuck at running while the hook signals dead must show error. Mirrors
-// Instance.UpdateStatus's "dead → StatusError" mapping.
-func TestParity_DeadHookFlipsToError(t *testing.T) {
+// TestParity_DeadHookFlipsToInterrupted verifies the symmetric override: a
+// snapshot stuck at running while the hook signals dead must show interrupted
+// (mid-turn death), not a generic error. Mirrors classifyUnexpectedStop.
+func TestParity_DeadHookFlipsToInterrupted(t *testing.T) {
 	t.Parallel()
 	fx := newParityFixture()
 	installLoaderOnServer(fx.server, map[string]*session.HookStatus{
@@ -336,8 +336,8 @@ func TestParity_DeadHookFlipsToError(t *testing.T) {
 	fx.server.handleSessionsCollection(w, req)
 
 	body := w.Body.Bytes()
-	if !bytes.Contains(body, []byte(`"status":"error"`)) {
-		t.Fatalf("expected dead-hook to flip running → error, body: %s", body)
+	if !bytes.Contains(body, []byte(`"status":"interrupted"`)) {
+		t.Fatalf("expected dead-hook to flip running → interrupted, body: %s", body)
 	}
 }
 

@@ -216,16 +216,16 @@ func TestIssue2222_PiTerminatedPaneUsesHookEvidence(t *testing.T) {
 		wantStatus   Status
 		wantSubstate Substate
 	}{
-		{"pi waiting is a clean end", "pi", "waiting", StatusStopped, SubstateNone},
-		{"pi idle is a clean end", "pi", "idle", StatusStopped, SubstateNone},
+		{"pi waiting is a clean end", "pi", "waiting", StatusWaiting, SubstateNone},
+		{"pi idle is a clean end", "pi", "idle", StatusIdle, SubstateNone},
 		{"pi with no hook evidence is an unknown exit", "pi", "", StatusError, SubstateUnknownExit},
 		// A shell is not in the registry, so its hook sample is not evidence
 		// and it keeps the plain no-exit-code verdict.
-		{"shell ignores hook evidence", "shell", "waiting", StatusError, SubstateNone},
+		{"shell ignores hook evidence", "shell", "waiting", StatusError, SubstateUnknownExit},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gotStatus, gotSubstate := classifyTerminatedPane(0, false, tt.tool, tt.hookStatus)
+			gotStatus, gotSubstate := classifyTerminatedPane(0, false, tt.tool, tt.hookStatus, "")
 			if gotStatus != tt.wantStatus || gotSubstate != tt.wantSubstate {
 				t.Errorf("classifyTerminatedPane(_, false, %q, %q) = %v/%v, want %v/%v",
 					tt.tool, tt.hookStatus, gotStatus, gotSubstate, tt.wantStatus, tt.wantSubstate)

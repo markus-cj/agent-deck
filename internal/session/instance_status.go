@@ -371,7 +371,7 @@ func (i *Instance) terminatedPaneStatusFor(pass *StatusUpdatePass) Status {
 	if !haveExitCode {
 		exitCode, haveExitCode = i.trackedCommandExitReceipt()
 	}
-	status, substate := classifyTerminatedPaneFor(pass, exitCode, haveExitCode, i.Tool, i.hookStatus)
+	status, substate := classifyTerminatedPaneFor(pass, exitCode, haveExitCode, i.Tool, i.hookStatus, i.Status)
 	status, substate = i.classifyCustomCommandExit(status, substate, exitCode, haveExitCode)
 	i.terminatedPaneSubstate = substate
 	i.setTerminatedPaneExitCode(exitCode, haveExitCode)
@@ -404,6 +404,7 @@ func (i *Instance) applyTerminatedPaneStatusOf(pass *StatusUpdatePass, tmuxSessi
 	receiptPath := i.trackedCommandExitReceiptPath()
 	paneDeadExitStatus := i.paneDeadExitStatusForTest
 	hookStatus := i.hookStatus
+	prior := i.Status
 
 	i.mu.Unlock()
 	exitCode, haveExitCode := 0, false
@@ -416,7 +417,7 @@ func (i *Instance) applyTerminatedPaneStatusOf(pass *StatusUpdatePass, tmuxSessi
 	if !haveExitCode && receiptPath != "" {
 		exitCode, haveExitCode = readCommandExitReceipt(receiptPath)
 	}
-	status, substate := classifyTerminatedPaneFor(pass, exitCode, haveExitCode, tool, hookStatus)
+	status, substate := classifyTerminatedPaneFor(pass, exitCode, haveExitCode, tool, hookStatus, prior)
 	i.mu.Lock()
 
 	if i.Status != StatusStopped {
@@ -470,6 +471,13 @@ func (i *Instance) ExitCode() *int {
 // split out so the clean-exit-vs-crash rule can be exercised without a live
 // tmux server. See terminatedPaneStatus for the full rationale.
 //
+// prior is the session's last known coarse status before the pane was found
+// gone (saved row or in-memory). It decides reboot/shutdown outcomes:
+//
+//   - prior waiting/idle → restore that status (not error, not interrupted)
+//   - prior running/starting → StatusInterrupted
+//   - prior stopped/interrupted → keep as-is
+//
 // hookStatus is the instance's last-known hook-reported status ("running",
 // "waiting", "idle", "dead", or "" if no hook was ever observed). It is the
 // fix for issue #2091: a hook-emitting tool (Claude, Codex, ...) that
@@ -479,27 +487,30 @@ func (i *Instance) ExitCode() *int {
 // a blind per-tool guess:
 //
 //   - hookStatus "waiting"/"idle": the tool already reported a clean turn
-//     completion. Losing the pane after that is not a crash signal — the
-//     TOCTOU the issue describes is exactly the classifier ignoring this
-//     already-recorded fact. → StatusStopped.
+//     completion. Losing the pane after that is not a crash — restore the
+//     calm status the hook named (waiting/idle), not StatusError.
 //   - hookStatus "running"/"starting"/"dead": a turn was still in flight (or
-//     the hook itself reported a dead session) when the pane vanished — a
-//     real crash. → StatusError.
-//   - hookStatus "" (no hook record ever seen for this session): there is no
-//     evidence either way. The historical default is preserved (StatusError)
-//     for backward compatibility, but SubstateUnknownExit says this verdict
-//     is a guess, not a fact (see pattern_unknown_as_first_class_state) —
-//     callers must not treat it as a confirmed crash for e.g. auto-restart.
-func classifyTerminatedPane(exitCode int, haveExitCode bool, tool string, hookStatus string) (Status, Substate) {
-	return classifyTerminatedPaneFor(nil, exitCode, haveExitCode, tool, hookStatus)
+//     the hook itself reported a dead session) when the pane vanished →
+//     StatusInterrupted.
+//   - hookStatus "" (no hook record): fall back to prior, then
+//     StatusError + SubstateUnknownExit when prior is also unknown.
+//     Callers must not treat unknown-exit as a confirmed crash for
+//     e.g. auto-restart (see pattern_unknown_as_first_class_state).
+func classifyTerminatedPane(exitCode int, haveExitCode bool, tool string, hookStatus string, prior Status) (Status, Substate) {
+	return classifyTerminatedPaneFor(nil, exitCode, haveExitCode, tool, hookStatus, prior)
 }
 
 // classifyTerminatedPaneFor is classifyTerminatedPane answering HookStatusTool
 // from pass's config (nil: read per call).
-func classifyTerminatedPaneFor(pass *StatusUpdatePass, exitCode int, haveExitCode bool, tool string, hookStatus string) (Status, Substate) {
+func classifyTerminatedPaneFor(pass *StatusUpdatePass, exitCode int, haveExitCode bool, tool string, hookStatus string, prior Status) (Status, Substate) {
 	if haveExitCode {
 		if exitCode == 0 {
 			return StatusStopped, SubstateNone
+		}
+		// Signal deaths from reboot/shutdown/kill: interrupt only if work
+		// was in flight; otherwise restore the calm prior status.
+		if isInterruptExitCode(exitCode) {
+			return classifyUnexpectedStop(prior, hookStatus)
 		}
 		return StatusError, SubstateNone
 	}
@@ -510,13 +521,47 @@ func classifyTerminatedPaneFor(pass *StatusUpdatePass, exitCode int, haveExitCod
 	// it is the turn-end-edge evidence the doc comment above describes.
 	if pass.HookStatusTool(tool) {
 		switch hookStatus {
-		case "waiting", "idle":
-			return StatusStopped, SubstateNone
+		case "waiting":
+			return StatusWaiting, SubstateNone
+		case "idle":
+			return StatusIdle, SubstateNone
+		case "running", "starting", "dead":
+			return StatusInterrupted, SubstateNone
 		case "":
-			return StatusError, SubstateUnknownExit
+			return classifyUnexpectedStop(prior, "")
 		}
 	}
-	return StatusError, SubstateNone
+	return classifyUnexpectedStop(prior, hookStatus)
+}
+
+// isInterruptExitCode reports process exits typical of SIGINT/SIGTERM/SIGKILL
+// (reboot, logout, explicit kill) rather than an in-process crash status.
+func isInterruptExitCode(code int) bool {
+	return code == 130 || code == 143 || code == 137
+}
+
+// classifyUnexpectedStop maps a vanished pane onto interrupted vs restore
+// using the last known coarse status (and optional hook hint).
+func classifyUnexpectedStop(prior Status, hookStatus string) (Status, Substate) {
+	switch prior {
+	case StatusWaiting, StatusIdle:
+		return prior, SubstateNone
+	case StatusRunning, StatusStarting:
+		return StatusInterrupted, SubstateNone
+	case StatusStopped:
+		return StatusStopped, SubstateNone
+	case StatusInterrupted:
+		return StatusInterrupted, SubstateNone
+	}
+	switch hookStatus {
+	case "waiting":
+		return StatusWaiting, SubstateNone
+	case "idle":
+		return StatusIdle, SubstateNone
+	case "running", "starting":
+		return StatusInterrupted, SubstateNone
+	}
+	return StatusError, SubstateUnknownExit
 }
 
 func (i *Instance) UpdateStatus() error {
@@ -543,12 +588,12 @@ func (i *Instance) probeTmuxExists(pass *StatusUpdatePass) (exists, listedAbsent
 
 // listingAloneProvesDead reports whether a pass listing's absence may stand
 // for this row without its own has-session (i.mu held). Only a row already
-// recorded dead (error, stopped) or never started: a listing is up to
-// passSessionListMaxAge old, and a row last seen in any other status (running,
-// waiting, idle, starting, queued) written error from it would page its
-// parent if another process had just (re)created the session.
+// recorded dead (error, stopped, interrupted) or never started: a listing is
+// up to passSessionListMaxAge old, and a row last seen in any other status
+// (running, waiting, idle, starting, queued) written error from it would page
+// its parent if another process had just (re)created the session.
 func (i *Instance) listingAloneProvesDead() bool {
-	return i.Status == StatusError || i.Status == StatusStopped || i.neverStarted()
+	return i.Status == StatusError || i.Status == StatusStopped || i.Status == StatusInterrupted || i.neverStarted()
 }
 
 // passSessionListMaxAge bounds how long a pass trusts one listing of a socket.
@@ -940,7 +985,7 @@ func carryOverTransientProbeState(prev, next []*Instance) {
 		prevInst.mu.RUnlock()
 
 		nextInst.mu.Lock()
-		if (prevStatus == StatusError || prevStatus == StatusStopped) &&
+		if (prevStatus == StatusError || prevStatus == StatusStopped || prevStatus == StatusInterrupted) &&
 			nextInst.Status == prevStatus &&
 			!prevErrCheck.IsZero() && nextInst.lastErrorCheck.IsZero() {
 			nextInst.lastErrorCheck = prevErrCheck

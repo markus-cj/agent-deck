@@ -52,6 +52,11 @@ const (
 	StatusError    Status = "error"
 	StatusStarting Status = "starting" // Session is being created (tmux initializing)
 	StatusStopped  Status = "stopped"  // Session intentionally stopped by user (not crashed)
+	// StatusInterrupted: the pane died while a turn was in flight (reboot,
+	// SIGTERM, SIGKILL, host crash). Distinct from StatusError (a real agent
+	// failure) and from StatusStopped (user asked to stop). Idle/waiting
+	// sessions that lose their pane restore their prior calm status instead.
+	StatusInterrupted Status = "interrupted"
 	// StatusQueued: session is waiting for group capacity. v1.9.1 introduces
 	// group max_concurrent caps; a launch into a group at cap stores the
 	// instance with this status and starts it once a running session ends.
@@ -2586,16 +2591,16 @@ func (i *Instance) updateStatus(pass *StatusUpdatePass, syncMetadata bool) error
 	// Optimization: Skip expensive Exists() check for sessions already in error/stopped status
 	// Ghost sessions (in JSON but not in tmux) only get rechecked every 30 seconds
 	// This reduces subprocess spawns from 74/sec to ~5/sec for 28 ghost sessions
-	if (i.Status == StatusError || i.Status == StatusStopped) && !i.lastErrorCheck.IsZero() &&
+	if (i.Status == StatusError || i.Status == StatusStopped || i.Status == StatusInterrupted) && !i.lastErrorCheck.IsZero() &&
 		time.Since(i.lastErrorCheck) < errorRecheckInterval {
-		return nil // Skip - still in error/stopped, checked recently
+		return nil // Skip - still in error/stopped/interrupted, checked recently
 	}
-	// An error/stopped row whose session this tick's listing shows absent is
-	// answered without forking has-session + list-panes. With ~130 ghosts those
-	// two forks per row per 30s pushed whole status passes past the 250 ms
-	// health budget. A recheck of a confirmed ghost stays dead as is; a first
-	// sighting still runs the terminated-pane classification below.
-	if (i.Status == StatusError || i.Status == StatusStopped) && i.tmuxSession.AbsentFromCache() {
+	// An error/stopped/interrupted row whose session this tick's listing shows
+	// absent is answered without forking has-session + list-panes. With ~130
+	// ghosts those two forks per row per 30s pushed whole status passes past
+	// the 250 ms health budget. A recheck of a confirmed ghost stays dead as
+	// is; a first sighting still runs the terminated-pane classification below.
+	if (i.Status == StatusError || i.Status == StatusStopped || i.Status == StatusInterrupted) && i.tmuxSession.AbsentFromCache() {
 		if !i.lastErrorCheck.IsZero() {
 			i.lastErrorCheck = time.Now()
 			return nil

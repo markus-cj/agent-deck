@@ -725,9 +725,9 @@ type Home struct {
 
 	// Cached status counts (invalidated on instance changes)
 	cachedStatusCounts struct {
-		running, waiting, idle, stopped, errored int
-		valid                                    atomic.Bool // THREAD-SAFE: accessed from main and worker goroutines
-		timestamp                                time.Time   // For time-based expiration
+		running, waiting, idle, stopped, interrupted, errored int
+		valid                                                 atomic.Bool // THREAD-SAFE: accessed from main and worker goroutines
+		timestamp                                             time.Time   // For time-based expiration
 	}
 
 	// Status-transition tracker: emits enriched status_changed INFO,
@@ -6799,17 +6799,17 @@ func (h *Home) handleMainKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			item := h.flatItems[h.cursor]
 			if item.Type == session.ItemTypeSession && item.Session != nil {
 				status := item.Session.Status
-				if status == session.StatusStopped || status == session.StatusError {
+				if status == session.StatusStopped || status == session.StatusError || status == session.StatusInterrupted {
 					h.confirmDialog.ShowRemoveSession(item.Session.ID, item.Session.Title)
 				} else {
-					h.setError(fmt.Errorf("session must be stopped or errored to remove; use 'd' to destructively delete a %s session", status))
+					h.setError(fmt.Errorf("session must be stopped, interrupted or errored to remove; use 'd' to destructively delete a %s session", status))
 				}
 			} else if item.Type == session.ItemTypeRemoteSession && item.RemoteSession != nil {
 				status := item.RemoteSession.Status
-				if status == string(session.StatusStopped) || status == string(session.StatusError) {
+				if status == string(session.StatusStopped) || status == string(session.StatusError) || status == string(session.StatusInterrupted) {
 					h.confirmDialog.ShowRemoveRemoteSession(item.RemoteName, item.RemoteSession.ID, item.RemoteSession.Title)
 				} else {
-					h.setError(fmt.Errorf("session must be stopped or errored to remove; use 'd' to destructively delete a %s session on %s", status, item.RemoteName))
+					h.setError(fmt.Errorf("session must be stopped, interrupted or errored to remove; use 'd' to destructively delete a %s session on %s", status, item.RemoteName))
 				}
 			} else {
 				h.explainKeyNeedsSession("remove")
