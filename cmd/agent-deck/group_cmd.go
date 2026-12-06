@@ -182,11 +182,12 @@ func groupListSessions(groupTree *session.GroupTree, path string) []*session.Ins
 func buildGroupListJSON(groupTree *session.GroupTree) ([]byte, error) {
 	// Build JSON output structure
 	type groupStatusJSON struct {
-		Running int `json:"running"`
-		Waiting int `json:"waiting"`
-		Idle    int `json:"idle"`
-		Error   int `json:"error"`
-		Stopped int `json:"stopped"`
+		Running     int `json:"running"`
+		Waiting     int `json:"waiting"`
+		Idle        int `json:"idle"`
+		Error       int `json:"error"`
+		Stopped     int `json:"stopped"`
+		Interrupted int `json:"interrupted"`
 	}
 
 	type groupJSON struct {
@@ -217,6 +218,8 @@ func buildGroupListJSON(groupTree *session.GroupTree) ([]byte, error) {
 				status.Error++
 			case session.StatusStopped:
 				status.Stopped++
+			case session.StatusInterrupted:
+				status.Interrupted++
 			}
 		}
 
@@ -384,7 +387,7 @@ func handleGroupList(profile string, args []string) {
 		sessCount := len(sessions)
 		statusStr := ""
 		if sessCount > 0 {
-			running, waiting, idle, stopped, errored := 0, 0, 0, 0, 0
+			running, waiting, idle, stopped, interrupted, errored := 0, 0, 0, 0, 0, 0
 			// Count status recursively for all sessions in this group and subgroups
 			for _, sess := range sessions {
 				switch summaryBucket(sess.Status) {
@@ -396,6 +399,8 @@ func handleGroupList(profile string, args []string) {
 					idle++
 				case session.StatusStopped:
 					stopped++
+				case session.StatusInterrupted:
+					interrupted++
 				case session.StatusError:
 					errored++
 				}
@@ -412,6 +417,9 @@ func handleGroupList(profile string, args []string) {
 			}
 			if stopped > 0 {
 				parts = append(parts, fmt.Sprintf("■ %d", stopped))
+			}
+			if interrupted > 0 {
+				parts = append(parts, fmt.Sprintf("⏸ %d", interrupted))
 			}
 			if errored > 0 {
 				parts = append(parts, fmt.Sprintf("✕ %d", errored))

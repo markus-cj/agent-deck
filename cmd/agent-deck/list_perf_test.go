@@ -308,7 +308,9 @@ func TestStatusJSON_HookRebindWritesOnce(t *testing.T) {
 
 func TestCountByStatusWithSubstates(t *testing.T) {
 	newInsts := func() []*session.Instance {
-		return []*session.Instance{{ID: "e"}, {ID: "q", Status: session.StatusQueued}}
+		// Empty status is not pristine (storedNeverStarted requires idle/
+		// starting); use Idle so a pane-less row stays idle with no substate.
+		return []*session.Instance{{ID: "e", Status: session.StatusIdle}, {ID: "q", Status: session.StatusQueued}}
 	}
 	if counts, subs := countByStatus(newInsts(), nil); subs != nil || counts.total != 2 {
 		t.Fatalf("no substates: counts=%+v subs=%v, want total=2 and nil map", counts, subs)

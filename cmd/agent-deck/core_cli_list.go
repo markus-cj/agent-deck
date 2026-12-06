@@ -324,6 +324,9 @@ func renderGroupTable(listed core.GroupListOut) string {
 			if g.Status.Stopped > 0 {
 				parts = append(parts, fmt.Sprintf("■ %d", g.Status.Stopped))
 			}
+			if g.Status.Interrupted > 0 {
+				parts = append(parts, fmt.Sprintf("⏸ %d", g.Status.Interrupted))
+			}
 			if g.Status.Error > 0 {
 				parts = append(parts, fmt.Sprintf("✕ %d", g.Status.Error))
 			}

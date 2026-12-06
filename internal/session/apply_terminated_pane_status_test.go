@@ -29,10 +29,10 @@ func TestApplyTerminatedPaneStatus_HoldsLockOnReturn(t *testing.T) {
 	got := i.Status
 	i.mu.Unlock()
 
-	// nil tmux → no exit code → per-tool heuristic; a hook-emitting tool's
-	// vanished pane is a crash.
-	if got != StatusError {
-		t.Errorf("Status = %q, want %q", got, StatusError)
+	// nil tmux → no exit code → prior running (set above) means the pane
+	// died mid-work → interrupted, not a crash.
+	if got != StatusInterrupted {
+		t.Errorf("Status = %q, want %q", got, StatusInterrupted)
 	}
 }
 

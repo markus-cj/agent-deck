@@ -36,11 +36,12 @@ type GroupNode struct {
 
 // GroupStatus counts sessions by status, recursively.
 type GroupStatus struct {
-	Running int `json:"running"`
-	Waiting int `json:"waiting"`
-	Idle    int `json:"idle"`
-	Error   int `json:"error"`
-	Stopped int `json:"stopped"`
+	Running     int `json:"running"`
+	Waiting     int `json:"waiting"`
+	Idle        int `json:"idle"`
+	Error       int `json:"error"`
+	Stopped     int `json:"stopped"`
+	Interrupted int `json:"interrupted"`
 }
 
 // GroupItem is one group of GroupListOut.Flat.
@@ -175,6 +176,8 @@ func groupStatus(sessions []*session.Instance) GroupStatus {
 			st.Error++
 		case session.StatusStopped:
 			st.Stopped++
+		case session.StatusInterrupted:
+			st.Interrupted++
 		}
 	}
 	return st

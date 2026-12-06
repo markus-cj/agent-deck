@@ -1024,6 +1024,8 @@ func StatusSymbol(status session.Status) string {
 		return "✕"
 	case session.StatusStopped:
 		return "■"
+	case session.StatusInterrupted:
+		return "⏸"
 	default:
 		return "?"
 	}
@@ -1046,6 +1048,8 @@ func StatusString(status session.Status) string {
 		return "stopped"
 	case session.StatusQueued:
 		return "queued"
+	case session.StatusInterrupted:
+		return "interrupted"
 	default:
 		return "unknown"
 	}

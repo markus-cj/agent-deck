@@ -34,6 +34,7 @@ func TestStatusString_NoDeclaredStatusIsUnknown(t *testing.T) {
 		session.StatusStarting,
 		session.StatusStopped,
 		session.StatusQueued,
+		session.StatusInterrupted,
 	} {
 		if got := StatusString(st); got != string(st) {
 			t.Errorf("StatusString(%q) = %q, want %q", st, got, string(st))

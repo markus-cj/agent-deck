@@ -29,22 +29,24 @@ func TestStatus_TextSummaryShowsStoppedAndError(t *testing.T) {
 		t.Fatalf("status failed (exit %d): %s %s", code, stdout, stderr)
 	}
 	line := strings.SplitN(strings.TrimSpace(stdout), "\n", 2)[0]
-	if line != "0 waiting • 0 running • 1 idle • 1 stopped • 1 error" {
-		t.Errorf("status summary = %q, want error and stopped shown", line)
+	if line != "0 waiting • 0 running • 1 idle • 1 stopped • 1 interrupted" {
+		t.Errorf("status summary = %q, want interrupted and stopped shown (mid-work pane death)", line)
 	}
 
 	stdout, stderr, code = runAgentDeck(t, home, "status", "--json")
 	if code != 0 {
 		t.Fatalf("status --json failed (exit %d): %s %s", code, stdout, stderr)
 	}
-	var counts struct{ Waiting, Running, Idle, Error, Stopped, Total int }
+	var counts struct {
+		Waiting, Running, Idle, Error, Stopped, Interrupted, Total int
+	}
 	if err := json.Unmarshal([]byte(stdout), &counts); err != nil {
 		t.Fatalf("parse status --json: %v\n%s", err, stdout)
 	}
-	if counts.Idle != 1 || counts.Error != 1 || counts.Stopped != 1 || counts.Total != 3 {
-		t.Errorf("status --json = %+v, want idle 1, error 1, stopped 1, total 3 (the text line's counts)", counts)
+	if counts.Idle != 1 || counts.Interrupted != 1 || counts.Stopped != 1 || counts.Total != 3 {
+		t.Errorf("status --json = %+v, want idle 1, interrupted 1, stopped 1, total 3 (the text line's counts)", counts)
 	}
-	if sum := counts.Waiting + counts.Running + counts.Idle + counts.Error + counts.Stopped; sum != counts.Total {
+	if sum := counts.Waiting + counts.Running + counts.Idle + counts.Error + counts.Stopped + counts.Interrupted; sum != counts.Total {
 		t.Errorf("status --json buckets sum to %d, total is %d", sum, counts.Total)
 	}
 
@@ -52,8 +54,8 @@ func TestStatus_TextSummaryShowsStoppedAndError(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("group list failed (exit %d): %s %s", code, stdout, stderr)
 	}
-	if !strings.Contains(stdout, "■ 1") || !strings.Contains(stdout, "✕ 1") {
-		t.Errorf("group list text hides stopped/error sessions its --json counts:\n%s", stdout)
+	if !strings.Contains(stdout, "■ 1") || !strings.Contains(stdout, "⏸ 1") {
+		t.Errorf("group list text hides stopped/interrupted sessions its --json counts:\n%s", stdout)
 	}
 }
 

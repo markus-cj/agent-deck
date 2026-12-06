@@ -18,7 +18,7 @@ func CLIStatusCandidates(instances []*Instance) ([]*Instance, map[*Instance]bool
 		if inst == nil {
 			continue
 		}
-		if inst.Status != StatusStopped && inst.Status != StatusError {
+		if inst.Status != StatusStopped && inst.Status != StatusError && inst.Status != StatusInterrupted {
 			refresh = append(refresh, inst)
 			continue
 		}
@@ -37,8 +37,14 @@ func CLIStatusCandidates(instances []*Instance) ([]*Instance, map[*Instance]bool
 			}
 			bySocket[sess.SocketName] = names
 		}
-		if names == nil && inst.Status == StatusError {
-			refresh = append(refresh, inst)
+		if names == nil {
+			// Inventory failed: re-check error rows (may still be live); keep
+			// stopped/interrupted history as stored.
+			if inst.Status == StatusError {
+				refresh = append(refresh, inst)
+			} else {
+				cached[inst] = true
+			}
 			continue
 		}
 		if _, exists := names[sess.Name]; !exists {

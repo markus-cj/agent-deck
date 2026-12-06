@@ -542,7 +542,8 @@ func classifyTerminatedPaneFor(pass *StatusUpdatePass, exitCode int, haveExitCod
 			return classifyUnexpectedStop(prior, "")
 		}
 	}
-	return classifyUnexpectedStop(prior, hookStatus)
+	// Non-hook tools have no turn-end evidence; only prior decides.
+	return classifyUnexpectedStop(prior, "")
 }
 
 // isInterruptExitCode reports process exits typical of SIGINT/SIGTERM/SIGKILL
@@ -830,7 +831,7 @@ func (i *Instance) CachedSubstate() Substate {
 // injecting unexpected values into in-memory state.
 func ParsePersistedStatus(raw string) (Status, bool) {
 	switch Status(raw) {
-	case StatusRunning, StatusWaiting, StatusIdle, StatusError, StatusStarting, StatusStopped:
+	case StatusRunning, StatusWaiting, StatusIdle, StatusError, StatusStarting, StatusStopped, StatusInterrupted, StatusQueued:
 		return Status(raw), true
 	default:
 		return "", false
@@ -862,7 +863,7 @@ func (i *Instance) ApplyObservedStatus(next Status, persistedAck bool) bool {
 	statusChanged := prev != next
 	if statusChanged {
 		i.Status = next
-		if next != StatusError && next != StatusStopped {
+		if next != StatusError && next != StatusStopped && next != StatusInterrupted {
 			i.lastErrorCheck = time.Time{}
 		}
 		if next != StatusIdle {

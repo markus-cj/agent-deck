@@ -77,12 +77,12 @@ func TestSessionRemove_JudgesTheStatusListShows(t *testing.T) {
 	home := t.TempDir()
 	id := addTestSession(t, home, filepath.Join(home, "proj"), "died-while-running")
 	forceSetStartedStatus(t, home, id, session.StatusRunning, time.Now().Add(-time.Hour))
-	if got := listStatusOf(t, home, id); got != "error" {
-		t.Fatalf("precondition: list shows %q, want error for a started session whose tmux is gone", got)
+	if got := listStatusOf(t, home, id); got != "interrupted" {
+		t.Fatalf("precondition: list shows %q, want interrupted for a started session whose tmux is gone", got)
 	}
 	stdout, stderr, code := runAgentDeck(t, home, "session", "remove", id, "--json")
 	if code != 0 {
-		t.Fatalf("session remove refused a session list shows as error (exit %d)\nstdout: %s\nstderr: %s", code, stdout, stderr)
+		t.Fatalf("session remove refused a session list shows as interrupted (exit %d)\nstdout: %s\nstderr: %s", code, stdout, stderr)
 	}
 }
 
@@ -170,12 +170,12 @@ func TestSessionRestart_GuardJudgesTheStatusListShows(t *testing.T) {
 	id := addTestSession(t, home, filepath.Join(home, "proj"), "starting-but-gone")
 	forceSetStartedStatus(t, home, id, session.StatusStarting, time.Now().Add(-5*time.Second))
 	t.Cleanup(func() { _, _, _ = runAgentDeck(t, home, "session", "stop", id) })
-	if got := listStatusOf(t, home, id); got != "error" {
-		t.Fatalf("precondition: list shows %q, want error", got)
+	if got := listStatusOf(t, home, id); got != "interrupted" {
+		t.Fatalf("precondition: list shows %q, want interrupted", got)
 	}
 	stdout, stderr, _ := runAgentDeck(t, home, "session", "restart", id, "--json")
 	if strings.Contains(stdout, `"skipped": true`) || strings.Contains(stdout, `"skipped":true`) {
-		t.Fatalf("restart of a session list shows as error was skipped by the freshness guard\nstdout: %s\nstderr: %s", stdout, stderr)
+		t.Fatalf("restart of a session list shows as interrupted was skipped by the freshness guard\nstdout: %s\nstderr: %s", stdout, stderr)
 	}
 }
 
