@@ -1,9 +1,13 @@
 package session
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
+
+// barStyle matches the status colours the bar itself emits.
+var barStyle = regexp.MustCompile(`#\[(fg=#[0-9a-f]{6}(,bold)?|default)\]`)
 
 // The notification bar becomes the global tmux status-left, a format string:
 // "#(cmd)" there runs cmd through the shell on every status redraw of every
@@ -19,7 +23,7 @@ func TestNotificationBar_EscapesTmuxFormatInTitle(t *testing.T) {
 		if !strings.Contains(bar, "x##(touch /tmp/pwned)##[fg=red]") {
 			t.Errorf("showAll=%v: escaped title missing from bar %q", showAll, bar)
 		}
-		if rest := strings.ReplaceAll(bar, "##", ""); strings.Contains(rest, "#(") || strings.Contains(rest, "#[") {
+		if rest := strings.ReplaceAll(barStyle.ReplaceAllString(bar, ""), "##", ""); strings.Contains(rest, "#(") || strings.Contains(rest, "#[") {
 			t.Errorf("showAll=%v: unescaped tmux format in status-left bar: %q", showAll, bar)
 		}
 	}
