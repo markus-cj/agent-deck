@@ -310,10 +310,11 @@ func (nm *NotificationManager) SyncFromInstances(instances []*Instance, currentS
 	// Build set of sessions to show (based on showAll mode)
 	var sessionSet map[string]*Instance
 	if nm.showAll {
-		// Show all sessions (excluding current)
+		// Show all live sessions (excluding current and stopped)
 		sessionSet = make(map[string]*Instance)
 		for _, inst := range instances {
-			if inst.ID != currentSessionID {
+			// Stopped sessions have no process to switch to or watch.
+			if inst.ID != currentSessionID && inst.GetStatusThreadSafe() != StatusStopped {
 				sessionSet[inst.ID] = inst
 			}
 		}

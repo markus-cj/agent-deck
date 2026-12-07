@@ -2142,7 +2142,7 @@ type NotificationsConfig struct {
 	// MaxShown is the maximum number of sessions shown in the bar (default: 6)
 	MaxShown int `toml:"max_shown,omitzero"`
 
-	// ShowAll displays all sessions (with status icons) instead of only waiting sessions (default: false)
+	// ShowAll displays all live (non-stopped) sessions (with status icons) instead of only waiting sessions (default: false)
 	ShowAll bool `toml:"show_all,omitempty"`
 
 	// Minimal shows a compact icon+count summary instead of session names: ● 2 │ ◐ 3 │ ○ 1

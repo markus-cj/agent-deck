@@ -28,3 +28,14 @@ func TestNotificationBar_EscapesTmuxFormatInTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestNotificationBarShowAllSkipsStoppedSessions(t *testing.T) {
+	nm := NewNotificationManager(6, true, false)
+	live := &Instance{ID: "live", Title: "alive", Status: StatusIdle}
+	dead := &Instance{ID: "dead", Title: "gone", Status: StatusStopped}
+	nm.SyncFromInstances([]*Instance{live, dead}, "")
+	bar := nm.FormatBar()
+	if !strings.Contains(bar, "alive") || strings.Contains(bar, "gone") {
+		t.Fatalf("show_all bar must list live sessions only: %q", bar)
+	}
+}
