@@ -517,6 +517,13 @@ func classifyTerminatedPaneFor(pass *StatusUpdatePass, exitCode int, haveExitCod
 		case "waiting", "idle":
 			return StatusStopped, SubstateNone
 		case "":
+			// Copilot sessions started before its hooks were installed never
+			// record one, and a reboot kills them all at once; calling every
+			// such session crashed would bury the real interruptions, which
+			// the events log already reports as "running" above.
+			if tool == "copilot" {
+				return StatusStopped, SubstateNone
+			}
 			return StatusError, SubstateUnknownExit
 		}
 	}

@@ -279,3 +279,20 @@ func TestCopilotHookAdoptsMainSessionWhenUnbound(t *testing.T) {
 		t.Fatalf("CopilotSessionID = %q, want adopted %q", inst.CopilotSessionID, main)
 	}
 }
+
+// An instance whose Copilot session id was never persisted resumes the
+// session its hook anchor recorded instead of starting a new conversation.
+func TestBuildCopilotCommandRecoversSessionFromHookAnchor(t *testing.T) {
+	t.Setenv("COPILOT_CONFIG_DIR", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	sid := "99999999-2222-3333-4444-555555555555"
+	writeCopilotEvents(t, sid, strings.Repeat(ev("assistant.message", 1, "", noTool), 100), false)
+	inst := NewInstanceWithTool("copilot-anchor", t.TempDir(), "copilot")
+	WriteHookSessionAnchor(inst.ID, sid)
+	if cmd := buildCopilotCommand(inst); !strings.Contains(cmd, "--resume "+sid) {
+		t.Fatalf("command = %q, want --resume %s", cmd, sid)
+	}
+	if inst.CopilotSessionID != sid {
+		t.Fatalf("CopilotSessionID = %q, want %s", inst.CopilotSessionID, sid)
+	}
+}

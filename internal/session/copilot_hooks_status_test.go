@@ -10,6 +10,8 @@ func TestCopilotDeadPaneUsesLastHookStatus(t *testing.T) {
 		{"running", StatusError},
 		{"waiting", StatusStopped},
 		{"idle", StatusStopped},
+		// No hook record and no events log: a reboot is not a crash.
+		{"", StatusStopped},
 	}
 	for _, tt := range tests {
 		got, _ := classifyTerminatedPane(0, false, "copilot", tt.hook)

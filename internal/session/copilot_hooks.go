@@ -226,6 +226,19 @@ func buildCopilotCommand(i *Instance) string {
 		baseCmd = GetToolCommand("copilot")
 	}
 
+	// A session whose binding was never persisted can still be recovered
+	// from the hook anchor the copilot-hook last recorded for it.
+	if i.CopilotSessionID == "" {
+		if anchor := ReadHookSessionAnchor(i.ID); IsCopilotMainSession(anchor) && copilotSessionHasConversationData(anchor) {
+			i.CopilotSessionID = anchor
+			i.CopilotDetectedAt = time.Now()
+			i.persistCopilotSessionBinding(anchor)
+			sessionLog.Info("copilot session recovered from hook anchor",
+				slog.String("instance_id", i.ID),
+				slog.String("session_id", anchor))
+		}
+	}
+
 	// If we already have a session ID with conversation data, resume
 	if i.CopilotSessionID != "" && copilotSessionHasConversationData(i.CopilotSessionID) {
 		sessionLog.Info("copilot resume",
