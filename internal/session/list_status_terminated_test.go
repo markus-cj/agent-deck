@@ -63,3 +63,33 @@ func TestCLIStatusCandidatesClassifiesAbsentErrorRows(t *testing.T) {
 			noHook.Status, noHook.HistoricalSubstate())
 	}
 }
+
+// A Copilot row killed mid-turn stays an error even with no hook record:
+// its events log is the evidence the list path must consult too.
+func TestCLIStatusCandidatesUsesCopilotEventsLog(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "data"))
+	t.Setenv("COPILOT_CONFIG_DIR", t.TempDir())
+	old := listStatusSessionNames
+	t.Cleanup(func() { listStatusSessionNames = old })
+	listStatusSessionNames = func(string) (map[string]struct{}, error) {
+		return map[string]struct{}{}, nil
+	}
+	sid := "abababab-2222-3333-4444-555555555555"
+	writeCopilotEvents(t, sid, ev("user.message", 1, "", "")+ev("assistant.turn_start", 1, "", "")+ev("assistant.message", 2, "", withTool), false)
+	mid := &Instance{ID: "copilot-mid", Tool: "copilot", Status: StatusError, CopilotSessionID: sid, LastStartedAt: time.Now().Add(-time.Hour)}
+	mid.tmuxSession = tmux.ReconnectSessionLazy("absent-copilot-mid", mid.ID, "", "", "inactive")
+	mid.tmuxSession.SocketName = "list-terminated-absent"
+	unbound := &Instance{ID: "copilot-unbound", Tool: "copilot", Status: StatusError, LastStartedAt: time.Now().Add(-time.Hour)}
+	unbound.tmuxSession = tmux.ReconnectSessionLazy("absent-copilot-unbound", unbound.ID, "", "", "inactive")
+	unbound.tmuxSession.SocketName = "list-terminated-absent"
+
+	CLIStatusCandidates([]*Instance{mid, unbound})
+	if mid.Status != StatusError {
+		t.Fatalf("copilot killed mid-turn: status=%s, want error", mid.Status)
+	}
+	if unbound.Status != StatusStopped {
+		t.Fatalf("copilot with no evidence: status=%s, want stopped", unbound.Status)
+	}
+}
