@@ -19,10 +19,13 @@ const (
 	BarCycleNextKey = "M-."
 )
 
-// BarCycleEntry is one session in the cycle order.
+// BarCycleEntry is one session in the cycle order. Status and Title feed the
+// session switcher popup; the cycle keys only need the first two fields.
 type BarCycleEntry struct {
 	SessionID string
 	TmuxName  string
+	Status    string
+	Title     string
 }
 
 // BarCyclePath is the file holding the cycle order, next to the ack signal.
@@ -48,7 +51,19 @@ func WriteBarCycle(entries []BarCycleEntry) error {
 		if e.SessionID == "" || e.TmuxName == "" || strings.ContainsAny(e.SessionID+e.TmuxName, "\t\n") {
 			continue
 		}
-		b.WriteString(e.SessionID + "\t" + e.TmuxName + "\n")
+		title := strings.Map(func(r rune) rune {
+			if r == '\t' || r == '\n' || r == '\r' {
+				return ' '
+			}
+			return r
+		}, e.Title)
+		status := strings.Map(func(r rune) rune {
+			if r == '\t' || r == '\n' || r == '\r' {
+				return -1
+			}
+			return r
+		}, e.Status)
+		b.WriteString(e.SessionID + "\t" + e.TmuxName + "\t" + status + "\t" + title + "\n")
 	}
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(b.String()), 0o600); err != nil {
@@ -69,10 +84,18 @@ func ReadBarCycle() ([]BarCycleEntry, error) {
 	}
 	var out []BarCycleEntry
 	for _, line := range strings.Split(string(data), "\n") {
-		id, name, ok := strings.Cut(line, "\t")
-		if ok && id != "" && name != "" {
-			out = append(out, BarCycleEntry{SessionID: id, TmuxName: name})
+		f := strings.SplitN(line, "\t", 4)
+		if len(f) < 2 || f[0] == "" || f[1] == "" {
+			continue
 		}
+		e := BarCycleEntry{SessionID: f[0], TmuxName: f[1]}
+		if len(f) > 2 {
+			e.Status = f[2]
+		}
+		if len(f) > 3 {
+			e.Title = f[3]
+		}
+		out = append(out, e)
 	}
 	return out, nil
 }

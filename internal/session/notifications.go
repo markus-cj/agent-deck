@@ -392,7 +392,7 @@ func (nm *NotificationManager) SyncFromInstances(instances []*Instance, currentS
 		if inst.ID != currentSessionID || len(nm.entries) == 0 {
 			continue
 		}
-		cur := &NotificationEntry{SessionID: inst.ID, Title: inst.Title, WaitingSince: inst.GetWaitingSince()}
+		cur := &NotificationEntry{SessionID: inst.ID, Title: inst.Title, WaitingSince: inst.GetWaitingSince(), Status: inst.GetStatusThreadSafe()}
 		if ts := inst.GetTmuxSession(); ts != nil {
 			cur.TmuxName = ts.TmuxName()
 		}

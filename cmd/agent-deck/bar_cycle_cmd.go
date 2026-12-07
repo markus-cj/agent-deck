@@ -31,7 +31,5 @@ func handleBarCycle(args []string) {
 	if !ok {
 		return
 	}
-	// Mark the session seen exactly like the prefix 1-6 keys do.
-	_ = tmux.WriteAckSignal(target.SessionID)
-	_ = exec.Command("tmux", "switch-client", "-c", client, "-t", target.TmuxName).Run()
+	_ = switchClientTo(client, target.SessionID, target.TmuxName)
 }

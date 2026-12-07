@@ -1,9 +1,12 @@
 package tmux
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestBarCycleTarget(t *testing.T) {
-	order := []BarCycleEntry{{"a", "ad_a"}, {"b", "ad_b"}, {"c", "ad_c"}}
+	order := []BarCycleEntry{{SessionID: "a", TmuxName: "ad_a"}, {SessionID: "b", TmuxName: "ad_b"}, {SessionID: "c", TmuxName: "ad_c"}}
 	cases := []struct {
 		cur  string
 		step int
@@ -31,5 +34,36 @@ func TestBarCycleCommandKeepsPathLiteral(t *testing.T) {
 	got := barCycleCommand("/opt/a#b/agent-deck", "next")
 	if want := "'/opt/a##b/agent-deck' bar-cycle next #{q:client_name}"; got != want {
 		t.Fatalf("command = %q, want %q", got, want)
+	}
+}
+
+func TestBarCycleFileRoundTrip(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	in := []BarCycleEntry{
+		{SessionID: "a", TmuxName: "ad_a", Status: "waiting", Title: "fix\tthe bar"},
+		{SessionID: "b", TmuxName: "ad_b"},
+	}
+	if err := WriteBarCycle(in); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadBarCycle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Status != "waiting" || got[0].Title != "fix the bar" || got[1].TmuxName != "ad_b" || got[1].Title != "" {
+		t.Fatalf("round trip = %+v", got)
+	}
+}
+
+func TestSwitcherCommandOpensPopupOnlyInAgentDeckSessions(t *testing.T) {
+	got := switcherCommand("/opt/a#b/agent-deck")
+	for _, want := range []string{
+		"case #{q:session_name} in agentdeck_*)",
+		"display-popup -c #{q:client_name} -E -B -w 100% -h 100% '/opt/a##b/agent-deck' switcher #{q:client_name}",
+		"*) tmux send-keys -t #{q:pane_id} M-o",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("command %q lacks %q", got, want)
+		}
 	}
 }

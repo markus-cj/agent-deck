@@ -274,6 +274,7 @@ func (h *Home) cleanupNotifications() {
 	h.boundKeys = make(map[string]string)
 	if h.barCycleBound {
 		tmux.UnbindBarCycleKeys()
+		tmux.UnbindSwitcherKey()
 		h.barCycleBound = false
 	}
 	h.boundKeysMu.Unlock()
@@ -1091,8 +1092,8 @@ func (h *Home) updateKeyBindings() {
 	h.updateBarCycle()
 }
 
-// updateBarCycle publishes the Alt+, / Alt+. cycle order and installs the
-// bindings once.
+// updateBarCycle publishes the Alt+, / Alt+. cycle order (also read by the
+// Alt+O switcher popup) and installs the bindings once.
 func (h *Home) updateBarCycle() {
 	cycle := h.notificationManager.CycleOrder()
 	order := make([]tmux.BarCycleEntry, 0, len(cycle))
@@ -1105,8 +1106,8 @@ func (h *Home) updateBarCycle() {
 				name = ts.TmuxName()
 			}
 		}
-		order = append(order, tmux.BarCycleEntry{SessionID: e.SessionID, TmuxName: name})
-		sig.WriteString(e.SessionID + ":" + name + ",")
+		order = append(order, tmux.BarCycleEntry{SessionID: e.SessionID, TmuxName: name, Status: string(e.Status), Title: e.Title})
+		sig.WriteString(e.SessionID + ":" + name + ":" + string(e.Status) + ":" + e.Title + ",")
 	}
 	h.instancesMu.RUnlock()
 
@@ -1119,6 +1120,7 @@ func (h *Home) updateBarCycle() {
 	}
 	if !h.barCycleBound {
 		if exe, err := os.Executable(); err == nil && tmux.BindBarCycleKeys(exe) == nil {
+			_ = tmux.BindSwitcherKey(exe)
 			h.barCycleBound = true
 		}
 	}
