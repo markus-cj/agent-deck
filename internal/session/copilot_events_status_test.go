@@ -220,8 +220,8 @@ func TestCopilotTerminalHookStatus_ClassifiesDeadPaneFromLog(t *testing.T) {
 		want      Status
 	}{
 		{"idle at prompt", turn + ev("assistant.turn_start", 3, "", "") + ev("assistant.message", 4, "", noTool) + ev("assistant.turn_end", 5, "", ""), StatusStopped},
-		{"mid turn", turn, StatusError},
-		{"on permission dialog", turn + ev("permission.requested", 3, "", `{"requestId":"r"}`), StatusError},
+		{"mid turn", turn, StatusInterrupted},
+		{"on permission dialog", turn + ev("permission.requested", 3, "", `{"requestId":"r"}`), StatusInterrupted},
 		{"clean exit", turn + ev("abort", 3, "", "") + ev("session.shutdown", 4, "", ""), StatusStopped},
 	}
 	for n, c := range cases {
@@ -234,7 +234,7 @@ func TestCopilotTerminalHookStatus_ClassifiesDeadPaneFromLog(t *testing.T) {
 				fallback = "running"
 			}
 			hs := copilotTerminalHookStatus("copilot", sid, fallback)
-			if got, _ := classifyTerminatedPane(0, false, "copilot", hs); got != c.want {
+			if got, _ := classifyTerminatedPane(0, false, "copilot", hs, ""); got != c.want {
 				t.Fatalf("dead pane = %s (hook status %q), want %s", got, hs, c.want)
 			}
 		})
