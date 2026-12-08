@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -16,8 +17,13 @@ import (
 // inside a tmux display-popup, so plain `tmux` reaches the right server via
 // $TMUX.
 func handleSwitcher(args []string) {
+	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
+		fmt.Println("Usage: agent-deck switcher <tmux-client>")
+		fmt.Println("\nOpens the session switcher (bound to Alt+O inside tmux).")
+		return
+	}
 	if len(args) != 1 || args[0] == "" {
-		fmt.Fprintln(os.Stderr, "usage: agent-deck switcher <tmux-client>")
+		fmt.Fprintln(os.Stderr, "Usage: agent-deck switcher <tmux-client>")
 		os.Exit(2)
 	}
 	m := switcher.New(tmuxSwitcherBackend{client: args[0]})
@@ -25,6 +31,17 @@ func handleSwitcher(args []string) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// tmuxOut runs a tmux command on the default server under the package's poll
+// deadline, folding stderr into the error.
+func tmuxOut(args ...string) ([]byte, error) {
+	out, err := tmux.OutputBounded("", args...)
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && len(exitErr.Stderr) > 0 {
+		err = fmt.Errorf("%s: %s", args[0], strings.TrimSpace(string(exitErr.Stderr)))
+	}
+	return out, err
 }
 
 type tmuxSwitcherBackend struct{ client string }
@@ -37,7 +54,7 @@ func (b tmuxSwitcherBackend) Sessions() ([]switcher.Session, string, error) {
 	if err != nil && !os.IsNotExist(err) {
 		return nil, "", err
 	}
-	out, err := exec.Command("tmux", "list-sessions", "-F", "#{session_name}").Output()
+	out, err := tmuxOut("list-sessions", "-F", "#{session_name}")
 	if err != nil {
 		return nil, "", fmt.Errorf("list sessions: %w", err)
 	}
@@ -46,7 +63,7 @@ func (b tmuxSwitcherBackend) Sessions() ([]switcher.Session, string, error) {
 		live[n] = true
 	}
 	origin := ""
-	if o, err := exec.Command("tmux", "display-message", "-p", "-c", b.client, "#{session_name}").Output(); err == nil {
+	if o, err := tmuxOut("display-message", "-p", "-c", b.client, "#{session_name}"); err == nil {
 		origin = strings.TrimSpace(string(o))
 	}
 	sessions := make([]switcher.Session, 0, len(order))
@@ -64,7 +81,7 @@ func (b tmuxSwitcherBackend) Sessions() ([]switcher.Session, string, error) {
 }
 
 func (b tmuxSwitcherBackend) Capture(name string) (string, error) {
-	out, err := exec.Command("tmux", "capture-pane", "-p", "-e", "-t", exactPane(name)).Output()
+	out, err := tmuxOut("capture-pane", "-p", "-e", "-t", exactPane(name))
 	return string(out), err
 }
 
@@ -73,10 +90,8 @@ func (b tmuxSwitcherBackend) SendKeys(name string, literal bool, keys ...string)
 	if literal {
 		args = append(args, "-l", "--")
 	}
-	if out, err := exec.Command("tmux", append(args, keys...)...).CombinedOutput(); err != nil {
-		return fmt.Errorf("send-keys: %s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	_, err := tmuxOut(append(args, keys...)...)
+	return err
 }
 
 func (b tmuxSwitcherBackend) Switch(s switcher.Session) error {
@@ -87,8 +102,6 @@ func (b tmuxSwitcherBackend) Switch(s switcher.Session) error {
 // like the prefix 1-6 keys do. Shared by bar-cycle and the switcher.
 func switchClientTo(client, sessionID, tmuxName string) error {
 	_ = tmux.WriteAckSignal(sessionID)
-	if out, err := exec.Command("tmux", "switch-client", "-c", client, "-t", "="+tmuxName).CombinedOutput(); err != nil {
-		return fmt.Errorf("switch-client: %s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	_, err := tmuxOut("switch-client", "-c", client, "-t", "="+tmuxName)
+	return err
 }
