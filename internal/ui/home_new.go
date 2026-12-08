@@ -569,6 +569,19 @@ func NewHomeWithProfileAndMode(profile string, headless bool) *Home {
 		}
 	}
 
+	// Copilot hooks (`agent-deck copilot-hooks install`) report status and the
+	// conversation id through the same hook files. Without a watcher the TUI
+	// never sees them, so a Copilot-only setup never records which
+	// conversation a session holds and restarts start fresh.
+	if homeBackgroundWorkersEnabled && h.hookWatcher == nil && session.CheckCopilotHooksInstalled() {
+		if hookWatcher, err := session.NewStatusFileWatcher(h.hookChangedNotify); err != nil {
+			uiLog.Warn("hook_watcher_init_failed", slog.String("error", err.Error()))
+		} else {
+			h.hookWatcher = hookWatcher
+			go hookWatcher.Start()
+		}
+	}
+
 	// Cursor Agent CLI hooks: auto-inject silently when the resolved Cursor CLI
 	// binary (`agent` or `cursor`) is available, unless the user opted out via
 	// [cursor] hooks_enabled = false (set durably by `agent-deck cursor-hooks

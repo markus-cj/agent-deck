@@ -229,7 +229,15 @@ func buildCopilotCommand(i *Instance) string {
 	// A session whose binding was never persisted can still be recovered
 	// from the hook anchor the copilot-hook last recorded for it.
 	if i.CopilotSessionID == "" {
-		if anchor := ReadHookSessionAnchor(i.ID); IsCopilotMainSession(anchor) && copilotSessionHasConversationData(anchor) {
+		anchor := ReadHookSessionAnchor(i.ID)
+		if anchor == "" {
+			// A session whose only surviving hook is its SessionEnd has no
+			// anchor, but the hook file still names its conversation.
+			if hs := readHookStatusFile(i.ID); hs != nil {
+				anchor = strings.TrimSpace(hs.SessionID)
+			}
+		}
+		if IsCopilotMainSession(anchor) && copilotSessionHasConversationData(anchor) {
 			i.CopilotSessionID = anchor
 			i.CopilotDetectedAt = time.Now()
 			i.persistCopilotSessionBinding(anchor)
